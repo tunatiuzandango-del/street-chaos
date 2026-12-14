@@ -3,7 +3,7 @@
 ## 2026-12-14 — документация
 - Добавлены README, CHANGELOG и ROADMAP для восстановления контекста между чатами.
 - Игровой код не изменён; версия остаётся v0.3.
-- Описан вариант постоянной публикации через GitHub Pages. Факт включения Pages требует проверки.
+- Подтверждена публикация через GitHub Pages (main, /root) по постоянному адресу: https://tunatiuzandango-del.github.io/street-chaos/ — по скриншоту настроек. Игровой запуск отдельно не проверен.
 
 ## v0.3 — 2026-12-14
 Коммит: [78a096d](https://github.com/tunatiuzandango-del/street-chaos/commit/78a096dfd0c009e54e65a36fcbbb79cb84f4f7fc).
