@@ -5,9 +5,9 @@
 ## Запуск
 Откройте `index.html` в браузере. Сборка и установка зависимостей не нужны. Игра, код и встроенные PNG-спрайты находятся в одном файле.
 
-Постоянный адрес после включения GitHub Pages: https://tunatiuzandango-del.github.io/street-chaos/
+Постоянный адрес опубликованной игры: https://tunatiuzandango-del.github.io/street-chaos/
 
-Настройки публикации: https://github.com/tunatiuzandango-del/street-chaos/settings/pages — Deploy from a branch → main → / (root) → Save. Статус публикации необходимо проверить отдельно.
+Настройки публикации: https://github.com/tunatiuzandango-del/street-chaos/settings/pages — Deploy from a branch → main → / (root) → Save. GitHub Pages включён: статус Your site is live подтверждён скриншотом настроек 14 декабря 2026. Игровой запуск по URL отдельно не проверен.
 
 ## Игровые механики
 - Два героя: BONDAR (сильнее) и PASHA (быстрее).
