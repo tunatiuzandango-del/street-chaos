@@ -12,6 +12,7 @@
 - `js/characters.js` — герои и пропорции
 - `js/world.js` — первый город и общий фон
 - `js/lviv.js` — второй город, оригинальные декорации и сцена прибытия
+- `js/forest.js` — третья карта, анимированное появление из кустов
 - `js/animations.js` — анимации и комбо
 - `js/enemies.js` — противники
 - `js/vehicles.js` — машины
@@ -33,3 +34,5 @@
 2. Львов — открывается автоматически после финальной сцены первого уровня. По восемь волн на город, выбранный герой и общий счёт сохраняются.
 
 Архитектурные референсы (не копии фотографий): https://lia.lvivcenter.org/en/objects/railway-station/ ; https://spadshchyna.lviv.ua/en/objects/central-railway-station-building/ ; https://lviv.travel/en/news/sykhivskyi-rayon-administratyvna-mapa-lvova ; https://lia.lvivcenter.org/en/projects/pidzamche/spaces-places/ ; https://commons.wikimedia.org/wiki/Category:Horodotska_Street,_Lviv .
+
+3. Лес — восемь волн военных, без транспорта, переход после финала Львова; завершение игры в горах.
