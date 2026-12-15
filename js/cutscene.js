@@ -24,7 +24,7 @@ function updateEnding(dt){
   ending.t=Math.min(ENDING_DURATION,ending.t+dt);
   ending.boarded=endingNames.filter((_,i)=>endingPose(i,ending.t).boarded).length;
   if(ending.t>=ENDING_DEPARTURE&&!ending.departed){ending.departed=true;beep(220,.55,'triangle');}
-  if(ending.t>=ENDING_DURATION){state='win';keys.clear();beep(540,.3);}
+  if(ending.t>=ENDING_DURATION){if(stage===1){beginLvivIntro(hero.name,score);return;}state='win';keys.clear();beep(540,.3);}
 }
 function endingTrain(x,doorOpen,t){
   // Two passenger cars and locomotive, all original vector/pixel art.
@@ -65,11 +65,11 @@ function endingTrain(x,doorOpen,t){
 }
 function drawEnding(){
   const t=ending.t, departure=Math.max(0,t-ENDING_DEPARTURE);
-  if(!cityLayers)cityLayers=buildCity();
-  // A fixed cinematic shot of the existing railway station, not a new combat area.
+  const l=stageCity();
+  // Fixed cinematic shot; both stages use the same fictional train sequence.
   const shot=3870;
-  g.drawImage(cityLayers.sky,0,0);g.drawImage(cityLayers.far,-Math.round(shot*.55),0);
-  g.drawImage(cityLayers.street,-shot,0);
+  g.drawImage(l.sky,0,0);g.drawImage(l.far,-Math.round(shot*.55),0);
+  g.drawImage(l.street,-shot,0);
   // Platform and rails layered in front of the station.
   rect(0,104,W,29,'#777f7b');rect(0,112,W,2,'#484d50');rect(0,126,W,2,'#484d50');
   for(let x=0;x<W;x+=13)rect(x,111,3,18,'#928570');
@@ -88,7 +88,7 @@ function drawEnding(){
   }
   // An unobtrusive cinematic title and closing fade; gameplay HUD is hidden.
   rect(0,0,W,17,'#1b2028');rect(0,166,W,14,'#1b2028');
-  text('ДОЛГИНЦЕВО / ЖЕЛЕЗНОДОРОЖНЫЙ ВОКЗАЛ',160,11,'#f2ddaf',7,'center');
+  text(stage===2?'ЛЬВОВ / ВОКЗАЛ ПОДЗАМЧЕ':'ДОЛГИНЦЕВО / ЖЕЛЕЗНОДОРОЖНЫЙ ВОКЗАЛ',160,11,'#f2ddaf',7,'center');
   if(t<5.8)text('ПОСАДКА',160,175,'#f2ddaf',7,'center');
   else if(t<7)text('ВСЕ НА БОРТУ',160,175,'#f2ddaf',7,'center');
   else text('ПОЕЗД ОТПРАВЛЯЕТСЯ',160,175,'#f2ddaf',7,'center');
