@@ -134,3 +134,56 @@ function drawWaveQuip(p){
   for(let i=0;i<rows.length;i++)g.fillText(rows[i],Math.round(x),Math.round(y+i*10));
   g.restore();
 }
+
+// One random phrase per arriving vehicle group, sampled with replacement.
+const ENEMY_QUIPS=[
+  "Шановний",
+  "Ваші військово облікові",
+  "Ваші документи",
+  "Покажи документи",
+  "Стоїте на обліку?",
+  "Покажіть документи",
+  "Чуєш ти",
+  "Покажи резерв",
+  "Є резерв?",
+  "Є бронь?",
+  "У вас є бронь?",
+  "Маєте бронювання?",
+  "Хапай його",
+  "Ось він",
+  "За міндіча"
+];
+const ENEMY_QUIP_DURATION=2.5;
+let enemyQuips=[];
+function resetEnemyQuips(){enemyQuips=[];}
+function beginEnemyQuip(v){
+  if(v.groupQuip)return;
+  v.groupQuip={text:ENEMY_QUIPS[Math.floor(Math.random()*ENEMY_QUIPS.length)],remaining:ENEMY_QUIP_DURATION};
+  enemyQuips.push(v);
+}
+function updateEnemyQuips(dt){
+  for(const v of enemyQuips)v.groupQuip.remaining=Math.max(0,v.groupQuip.remaining-dt);
+  enemyQuips=enemyQuips.filter(v=>v.groupQuip.remaining>0&&(!v.done||v.passengers.some(e=>e.hp>0)));
+}
+function drawEnemyQuips(){
+  for(const v of enemyQuips){
+    const group=v.passengers.filter(e=>e.hp>0);
+    if(!group.length)continue;
+    const center=group.reduce((sum,e)=>sum+e.x,0)/group.length-camera;
+    const top=Math.min(...group.map(e=>e.y-(e.boss?BOSS_BODY_HEIGHT:HERO_BODY_HEIGHT)));
+    g.save();g.font='bold 9px monospace';g.textAlign='center';g.fillStyle='#000000';
+    const rows=[];let row='';
+    for(const word of v.groupQuip.text.split(' ')){
+      const next=row?row+' '+word:word;
+      if(row&&g.measureText(next).width>170){rows.push(row);row=word;}else row=next;
+    }
+    if(row)rows.push(row);
+    const width=Math.max(...rows.map(s=>g.measureText(s).width),0);
+    if(center+width/2>=0&&center-width/2<=W){
+      const x=clamp(center,4+width/2,W-4-width/2);
+      const y=Math.max(43,top-13-(rows.length-1)*10);
+      for(let i=0;i<rows.length;i++)g.fillText(rows[i],Math.round(x),Math.round(y+i*10));
+    }
+    g.restore();
+  }
+}

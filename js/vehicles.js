@@ -37,7 +37,7 @@ function updateVehicle(v,dt){
     const begin=ARRIVE_TIME+.25+j*UNLOAD_GAP;
     if(v.t<begin)break;
     if(v.created<=j){
-      const e=createArrivalEnemy(isSUV?j:isVan?j+1:0,doorX,doorY);foes.push(e);v.passengers.push(e);v.created++;
+      const e=createArrivalEnemy(isSUV?j:isVan?j+1:0,doorX,doorY);foes.push(e);v.passengers.push(e);v.created++;if(v.created===1)beginEnemyQuip(v);
     }
     const e=v.passengers[j];
     if(e&&e.arriving&&e.hp>0){
