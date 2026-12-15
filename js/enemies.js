@@ -17,7 +17,7 @@ function createArrivalEnemy(i,x,y){
 
 // Two separate fictional encounters after waves 1 and 5.
 const CIVILIAN_HP=57, CIVILIAN_DAMAGE=6/2;
-const CIVILIAN_ENCOUNTER_WAVES=[1,5], LVIV_CIVILIAN_ENCOUNTER_WAVES=[1,4,7], CIVILIAN_ENTRY_DELAY=1.5, LVIV_CIVILIAN_ENTRY_DELAY=1.5;
+const CIVILIAN_ENCOUNTER_WAVES=[1,5], LVIV_CIVILIAN_ENCOUNTER_WAVES=[1,4,6], CIVILIAN_ENTRY_DELAY=1.5, LVIV_CIVILIAN_ENTRY_DELAY=1.5;
 function civilianEntryDelay(){return stage===2?LVIV_CIVILIAN_ENTRY_DELAY:CIVILIAN_ENTRY_DELAY;}
 function civilianEncounterWaves(){return stage===3?[]:stage===2?LVIV_CIVILIAN_ENCOUNTER_WAVES:CIVILIAN_ENCOUNTER_WAVES;}
 function civilianEncounterSize(){return stage===3?0:stage===2?2:1;}
