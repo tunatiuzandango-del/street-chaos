@@ -1,20 +1,20 @@
 // Assign the closest integer to 70% over the whole seven-wave stage.
 let militaryMaskDeck=[],militaryMaskIndex=0;
 function resetMilitaryMasks(){
-  const total=WAVE_COUNT*ENEMIES_PER_VAN,masked=Math.round(total*MILITARY_MASK_RATIO);
+  const total=WAVE_COUNT*ENEMIES_PER_VAN-BLACK_CLOTHES_WAVES.length,masked=Math.round(total*MILITARY_MASK_RATIO);
   militaryMaskDeck=Array.from({length:total},(_,i)=>i<masked);
   for(let i=total-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[militaryMaskDeck[i],militaryMaskDeck[j]]=[militaryMaskDeck[j],militaryMaskDeck[i]];}
   militaryMaskIndex=0;
 }
 function createArrivalEnemy(i,x,y){
-  const police=i===0,boss=wave===WAVE_COUNT&&i===4,heavy=i===3||i===4;
+  const police=i===0,blackClothes=i===BLACK_CLOTHES_SLOT&&BLACK_CLOTHES_WAVES.includes(wave),boss=wave===WAVE_COUNT&&i===4,heavy=i===3||i===4;
   const difficulty=Math.min(wave,3);
   const hp=boss?86:police?30+difficulty*4:heavy?40+difficulty*4:34+difficulty*4;
-  return {x,y:streetY(y),hp,max:hp,dir:-1,cd:.65+i*.24,hit:0,atk:0,boss,heavy,police,masked:!police&&!!militaryMaskDeck[militaryMaskIndex++],variant:i,dead:0,walk:0,arriving:true};
+  return {x,y:streetY(y),hp,max:hp,dir:-1,cd:.65+i*.24,hit:0,atk:0,boss,heavy,police,blackClothes,masked:blackClothes||(!police&&!!militaryMaskDeck[militaryMaskIndex++]),variant:i,dead:0,walk:0,arriving:true};
 }
 
 function updateEnemies(dt,p){for(const e of foes){if(e.hp<=0){e.dead-=dt;continue}if(e.arriving)continue;e.cd-=dt;e.hit-=dt;e.atk-=dt;if(e.hit>0)continue;let ex=p.x-e.x,ey=p.y-e.y;e.dir=ex>=0?1:-1;if(Math.abs(ex)>23||Math.abs(ey)>11){let speed=e.boss?24:36;e.x+=Math.sign(ex)*Math.min(Math.abs(ex),speed*dt);e.y=streetY(e.y+Math.sign(ey)*Math.min(Math.abs(ey),speed*.7*dt));e.walk+=dt*9}else if(e.cd<=0){e.atk=.23;e.cd=e.boss?.9:1.35;if(p.inv<=0&&p.jump<=0){p.hp=Math.max(0,p.hp-(e.boss?13:6));p.hit=.19;p.inv=.85;burst(p.x,p.y-25,'#f66c64');beep(55,.12);if(!p.hp)state='lose'}}}for(let i=0;i<foes.length;i++)for(let j=i+1;j<foes.length;j++){let a=foes[i],b=foes[j];if(a.hp<=0||b.hp<=0||a.arriving||b.arriving)continue;let dx=b.x-a.x,dy=b.y-a.y;if(Math.abs(dx)<15&&Math.abs(dy)<10){let d=(10-Math.abs(dy))*.15,sign=dy>=0?1:-1;a.y=streetY(a.y-d*sign);b.y=streetY(b.y+d*sign)}}foes=foes.filter(e=>e.hp>0||e.dead>0);}
-function enemySheetName(e){return e.police?'POLICE':e.heavy?'ELITE':e.variant===2?'COMMANDO':'SOLDIER'}
+function enemySheetName(e){return e.blackClothes?'BLACK_CLOTHES':e.police?'POLICE':e.heavy?'ELITE':e.variant===2?'COMMANDO':'SOLDIER'}
 function enemyFrame(e){
   if(e.hp<=0||e.hit>0)return 6;
   if(e.atk>0)return e.police?4:(e.boss||e.heavy?4:3);
@@ -24,7 +24,7 @@ function enemyFrame(e){
 }
 // Match the visible standing height of both heroes (50 px), not the 64 px tile.
 const HERO_BODY_HEIGHT=50;
-const ENEMY_BODY_BOUNDS={POLICE:{height:59,bottom:61},SOLDIER:{height:57,bottom:60},ELITE:{height:58,bottom:61},COMMANDO:{height:56,bottom:60}};
+const ENEMY_BODY_BOUNDS={BLACK_CLOTHES:{height:59,bottom:61},POLICE:{height:59,bottom:61},SOLDIER:{height:57,bottom:60},ELITE:{height:58,bottom:61},COMMANDO:{height:56,bottom:60}};
 // Face-covering patches in original 64px cells: preserve every pixel outside the lower face.
 const MASK_FACE_REGIONS={
  SOLDIER:[[31,14,39,18],[31,14,39,18],[32,15,41,19],[27,13,35,17],[24,13,32,17],[30,12,39,16],[20,10,29,15],[29,13,37,18]],
@@ -50,8 +50,40 @@ function maskedEnemyFrame(name,idx,im,sx,sy,sw,sh,walking,step){
   }
   q.putImageData(frame,0,0);maskedEnemyCache.set(key,c);return c;
 }
+// Distinct fictional black-clothed opponent, derived from the cap-wearing animation silhouette.
+// The original police atlas remains unchanged. All animation frames have a dark cap,
+// jacket, trousers and face covering. No visible uniform colors or insignia.
+const blackClothesCache=new Map();
+const BLACK_FACE_BOXES=[[25,7,42,21],[26,7,44,21],[29,7,46,21],[25,7,43,20],[24,5,42,20],[30,5,47,20],[13,7,34,23],[24,5,44,20]];
+function blackClothesFrame(idx,im,sx,sy,sw,sh,walking,step){
+  const key=idx+':'+step;if(blackClothesCache.has(key))return blackClothesCache.get(key);
+  const c=document.createElement('canvas');c.width=c.height=64;
+  const q=c.getContext('2d',{willReadFrequently:true});q.imageSmoothingEnabled=false;
+  if(walking)q.drawImage(walking,0,0);else q.drawImage(im,sx,sy,sw,sh,0,0,64,64);
+  const img=q.getImageData(0,0,64,64),d=img.data;
+  const box=BLACK_FACE_BOXES[idx];
+  const warm=(r,g,b)=>r>95&&r>g+11&&g>b+8;
+  // Detect the visible face within the upper part of each original animation cell.
+  let top=64,bottom=-1,left=64,right=-1;
+  for(let y=box[1];y<box[3];y++)for(let x=box[0];x<box[2];x++){
+    const p=(y*64+x)*4;if(d[p+3]>80&&warm(d[p],d[p+1],d[p+2])){top=Math.min(top,y);bottom=Math.max(bottom,y);left=Math.min(left,x);right=Math.max(right,x);}
+  }
+  const maskY=top<=bottom?top+Math.max(2,Math.floor((bottom-top+1)*.38)):box[1]+6;
+  for(let y=0;y<64;y++)for(let x=0;x<64;x++){
+    const p=(y*64+x)*4;if(d[p+3]<1)continue;
+    const R=d[p],G=d[p+1],B=d[p+2],lum=(R*3+G*5+B*2)/10;
+    const face=x>=left&&x<=right&&y>=top&&y<=bottom;
+    const skin=warm(R,G,B);
+    const hand=skin&&y>=19&&y<45&&(x<19||x>43);
+    if(skin&&((face&&y<maskY)||hand))continue;
+    const mask=face&&y>=maskY;
+    const shade=mask?Math.round(13+lum*.12):Math.round(8+lum*.24);
+    d[p]=shade;d[p+1]=shade+2;d[p+2]=shade+4;
+  }
+  q.putImageData(img,0,0);blackClothesCache.set(key,c);return c;
+}
 function sheetSprite(name,frame,x,y,dir,scale=1,alpha=1,step=-1,masked=false){
-  const im=enemyImgs[name];
+  const im=enemyImgs[name==='BLACK_CLOTHES'?'POLICE':name];
   if(!im||!im.complete||!im.naturalWidth)return;
   const cols=3,rows=3,sw=Math.floor(im.naturalWidth/cols),sh=Math.floor(im.naturalHeight/rows);
   const idx=Math.max(0,Math.min(7,frame));
@@ -64,7 +96,7 @@ function sheetSprite(name,frame,x,y,dir,scale=1,alpha=1,step=-1,masked=false){
   g.translate(Math.round(x),Math.round(y));
   g.scale(dir,1);
   const walking=step<0?null:walkSprite(im,sx,sy,sw,sh,step);
-  const art=masked?maskedEnemyFrame(name,idx,im,sx,sy,sw,sh,walking,step)||walking:walking;
+  const art=name==='BLACK_CLOTHES'?blackClothesFrame(idx,im,sx,sy,sw,sh,walking,step):masked?maskedEnemyFrame(name,idx,im,sx,sy,sw,sh,walking,step)||walking:walking;
   if(art)g.drawImage(art,-Math.round(dw/2),-anchorY,dw,dh);
   else g.drawImage(im,sx,sy,sw,sh,-Math.round(dw/2),-anchorY,dw,dh);
   g.restore();
