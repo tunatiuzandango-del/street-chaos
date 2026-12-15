@@ -2,11 +2,17 @@
 const FINALE3_DURATION=43;
 const FINALE3_SCENES=[['ascent',0,6],['sunrise',6,12],['memory',12,17],['future',17,21],['gt3',21,26],['family',26,31],['lawn',31,36],['concert',36,43]];
 const finaleArt={};
-// Approved illustrated family scenes, preloaded with versioned URLs.
-const finaleFamilyImages={family:new Image(),lawn:new Image()};
-finaleFamilyImages.family.src='assets/finale/family.webp?v=0.18.3';
-finaleFamilyImages.lawn.src='assets/finale/lawn.webp?v=0.18.3';
-function f3familyStill(id,t){const im=finaleFamilyImages[id];if(!im.complete||!im.naturalWidth)return false;const zoom=1+.035*endingEase(t/5),w=W*zoom,h=H*zoom;g.drawImage(im,(W-w)/2,(H-h)/2,w,h);return true;}
+// Separate transparent character sprite atlases, six 64x64 frames each.
+const finaleFamilySprites={wife:new Image(),daughter:new Image()};
+finaleFamilySprites.wife.src='assets/finale/wife.png?v=0.18.5';
+finaleFamilySprites.daughter.src='assets/finale/daughter.png?v=0.18.5';
+function f3familySprite(name,frame,x,y,dir=1,scale=1){
+ const im=finaleFamilySprites[name];
+ if(!im.complete||!im.naturalWidth){f3familyPerson(x,y,name==='daughter',0);return;}
+ g.save();g.translate(Math.round(x),Math.round(y));g.scale(dir*scale,scale);
+ g.drawImage(im,frame*64,0,64,64,-32,-60,64,64);g.restore();
+}
+function f3familyWalk(t){return [3,5,4,5][Math.floor(t*7)%4];}
 function finaleScene(t){return FINALE3_SCENES.find(s=>t<s[2])||FINALE3_SCENES[FINALE3_SCENES.length-1];}
 function f3poly(points,col){g.fillStyle=col;g.beginPath();g.moveTo(...points[0]);for(let i=1;i<points.length;i++)g.lineTo(...points[i]);g.closePath();g.fill();}
 function f3line(x,y,x2,y2,col,width=1){g.strokeStyle=col;g.lineWidth=width;g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.stroke();}
@@ -75,14 +81,24 @@ function f3darkArt(){
 function f3dark(t){
  g.drawImage(f3darkArt(),0,0);
  for(let j=0;j<5;j++){const x=25+j*65;for(let i=0;i<9;i++){let k=(i/9+t*.09)%1;g.save();g.globalAlpha=.5*(1-k);f3disk(x+Math.sin(k*5+j)*12+k*18,99-k*66,5+Math.floor(k*12),'#292f3b');g.restore();}rect(x-3,99,5,3,'#bd714d');rect(x,97+Math.round(Math.sin(t*9+j)*2),2,4,'#df9760');}
- for(let i=2;i>=0;i--)f3hero(endingNames[i],147+i*56,160,-1,.88);
- if(t>1.1){
-   // Dedicated pixel pose overlay: Bondar raises his middle finger toward the bleak landscape.
-   const a=endingEase((t-1.1)/.45),x=147,y=160;
-   f3line(x-5,y-28,x-18,y-34-a*12,'#29323a',8);
-   f3line(x-18,y-34-a*12,x-29,y-37-a*13,'#be9675',6);
-   rect(x-33,y-41-a*13,9,8,'#c69e7e');rect(x-30,y-52-a*13,3,12,'#dab18c');rect(x-33,y-42-a*13,3,3,'#d9ac87');rect(x-24,y-41-a*13,2,6,'#916f59');
- }
+ for(let i=2;i>=1;i--)f3hero(endingNames[i],147+i*56,160,-1,.88);
+ if(t<1.1)f3hero('BONDAR',147,160,-1,.88);else f3bondarGesture(147,160,.88);
+}
+function f3bondarGesture(x,y,scale){
+ // The original punch frame already has a shoulder-connected extended arm.
+ // Replace only its fist with a tiny articulated hand at the end of that arm.
+ const im=imgs.BONDAR[3],k=heroVisualScale('BONDAR',armedImgs.BONDAR);
+ if(!im||!im.complete||!im.naturalWidth){f3hero('BONDAR',x,y,-1,scale);return;}
+ g.save();g.translate(Math.round(x),Math.round(y));g.scale(-k.x*scale,k.y*scale);
+ g.drawImage(im,0,0,45,64,-32,-60,45,64);
+ g.drawImage(im,45,31,19,33,13,-29,19,33);
+ // Local sprite coordinates: the wrist is at x=45, y=24, not the torso.
+ const px=13,py=-38;
+ rect(px-1,py,4,5,'#5c3828');rect(px,py+1,4,3,'#c88d60');
+ rect(px+3,py-1,5,6,'#503326');rect(px+4,py,3,4,'#e0aa77');
+ rect(px+4,py-6,3,7,'#503326');rect(px+5,py-5,1,6,'#edb482');
+ rect(px+7,py+1,2,3,'#b17850');
+ g.restore();
 }
 function f3trackArt(){
  return f3cache('track',({r,poly,line})=>{
@@ -137,15 +153,48 @@ function f3familyPerson(x,y,child,t){
  rect(-5,-5,13,7,'#716d71');rect(4,0,12,4,'#53545a');rect(14,1,6,3,'#393e43');g.restore();
 }
 function f3family(t){
- if(f3familyStill('family',t))return;
  g.drawImage(f3familyArt(),0,0);
+ // Live TV image, light on screen and independently positioned characters.
  const k=Math.floor(t*2)%3;rect(218,89,87,41,['#789eaa','#829e91','#87a6b3'][k]);f3poly([[218,123],[241,101],[264,120],[280,99],[305,124],[305,130],[218,130]],'#526f77');rect(245+Math.round(Math.sin(t)*8),112,8,8,'#d2c8aa');
- introSeated('KLADOVKA',53,143,1,2,5,0,false);f3familyPerson(103,141,false,t);f3familyPerson(141,141,true,t);
+ introSeated('KLADOVKA',45,137,1,2,5,0,false);
+ // The wife faces the television; daughter sits between her parents.
+ f3familySprite('wife',2,129,144,-1,1.04);
+ f3familySprite('daughter',2,86,137,1,1);
+ // TV remote, animated screen glow, low table and furnishings.
+ g.save();g.globalAlpha=.08+.035*Math.sin(t*5);f3poly([[217,88],[306,88],[165,151],[74,151]],'#c4e2ed');g.restore();
  rect(71,153,89,5,'#896f57');rect(76,158,4,9,'#665440');rect(151,158,4,9,'#665440');rect(119,150,14,3,'#dbd1ba');rect(100,149,7,4,'#9b8873');
 }
+function f3lawnArt(){
+ return f3cache('lawn',({r,poly,line,hash})=>{
+  for(let y=0;y<115;y+=2)r(0,y,W,2,'rgb('+Math.round(103+y*.85)+','+Math.round(169+y*.42)+','+Math.round(212-y*.03)+')');
+  for(const [x,y] of [[34,23],[173,15],[282,27]])poly([[x-23,y+5],[x-13,y],[x-2,y-6],[x+10,y-3],[x+23,y+5]],'#e7ede4');
+  r(0,103,W,77,'#79a054');r(0,119,W,61,'#8fb65d');
+  // Broad villa, two floors, three gables, stone facade and arched entrance.
+  r(60,48,240,67,'#b29c80');r(64,50,232,63,'#e4d0ad');
+  for(let y=54;y<112;y+=8){line(64,y,296,y,'#cab89a');for(let x=64+(y%16?10:0);x<296;x+=22)line(x,y,x,y+7,'#d6c3a3');}
+  poly([[52,50],[105,19],[158,50]],'#554f58');poly([[126,50],[180,11],[236,50]],'#514c57');poly([[216,50],[259,20],[306,50]],'#554f58');
+  for(const [x,y,w] of [[82,37,44],[158,29,45],[240,37,38]]){poly([[x-8,y+13],[x+w/2,y-10],[x+w+8,y+13]],'#b6a48d');poly([[x,y+12],[x+w/2,y-5],[x+w,y+12]],'#e8d6b7');}
+  r(154,38,52,77,'#d9c4a4');r(158,43,44,70,'#ebd8b7');
+  function window(x,y,w,h){r(x-2,y-2,w+4,h+4,'#b7a488');r(x,y,w,h,'#496c7a');r(x+2,y+2,w-4,h-4,'#8bb0b8');r(x+w/2-1,y,2,h,'#514f4e');r(x,y+h/2, w,2,'#514f4e');line(x+3,y+3,x+w-4,y+8,'#c7d8ce');}
+  for(let x of [77,119,220,263]){window(x,57,23,20);window(x,87,23,20);}
+  window(169,49,22,21);r(163,83,34,31,'#8e765e');r(166,79,28,35,'#57483f');r(170,83,9,25,'#8ca4a2');r(183,83,8,25,'#8ca4a2');r(179,82,2,32,'#c5a679');
+  r(155,114,50,3,'#c5b8a3');r(149,117,62,3,'#d9c9b0');r(144,120,72,3,'#b1a38c');
+  poly([[144,123],[216,123],[248,137],[112,137]],'#c8bda4');
+  for(let x of [55,148,211,304]){r(x-2,105,5,10,'#6e654d');poly([[x-10,108],[x,75],[x+10,108]],'#46704b');poly([[x-7,105],[x,82],[x+6,105]],'#6b9154');}
+  // Lawn, flowers, garden trees and warm sunlit grass.
+  for(let i=0;i<540;i++){const x=hash(i,71)*W,y=125+hash(i,72)*55;r(x,y,2+i%3,1,['#648a49','#aac773','#97b961','#c5d38a'][i%4]);}
+  for(let x of [10,32,279,306]){r(x-10,119,20,8,'#557845');for(let j=0;j<10;j++)r(x-9+hash(j,x)*18,114+hash(j,x+1)*9,3,3,['#e8c8ac','#e8a3a8','#efe2b0'][j%3]);}
+  r(13,36,9,90,'#806b4a');r(14,44,3,70,'#a48b60');
+  for(let i=0;i<33;i++){const x=hash(i,80)*60-5,y=hash(i,81)*45;r(x,y,15+i%9,10+i%8,['#527c4b','#739650','#94b35d'][i%3]);}
+ });
+}
 function f3lawn(t){
- if(f3familyStill('lawn',t))return;
- g.drawImage(f3sunArt(),0,0);f3hero('KLADOVKA',97+t*8,154,1,.9,Math.floor(t*8)%4);f3familyPerson(135+t*8,153,true,t);f3familyPerson(165+t*8,153,false,t);
+ g.drawImage(f3lawnArt(),0,0);
+ const x=52+t*25,y=155+Math.round(Math.sin(t*.9)*2);
+ for(const [dx,w] of [[0,20],[36,14],[68,17]])rect(x+dx-w/2,y+1,w,2,'#658348');
+ f3hero('KLADOVKA',x,y,1,.93,Math.floor(t*8)%4);
+ f3familySprite('daughter',f3familyWalk(t+.18),x+36,y-Math.round(Math.abs(Math.sin(t*7)) *2),1,1);
+ f3familySprite('wife',f3familyWalk(t+.38),x+68,y,1,1);
 }
 function f3concertArt(){
  return f3cache('concert',({r,poly,line,hash})=>{
