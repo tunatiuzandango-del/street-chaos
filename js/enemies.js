@@ -1,20 +1,22 @@
 // Assign the closest integer to 70% over the whole seven-wave stage.
-let militaryMaskDeck=[],militaryMaskIndex=0;
+let militaryMaskDeck=[],militaryMaskIndex=0,policeSpawnIndex=0,femalePoliceSlot=0;
 function resetMilitaryMasks(){
   const total=WAVE_COUNT*ENEMIES_PER_VAN-BLACK_CLOTHES_WAVES.length,masked=Math.round(total*MILITARY_MASK_RATIO);
   militaryMaskDeck=Array.from({length:total},(_,i)=>i<masked);
   for(let i=total-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[militaryMaskDeck[i],militaryMaskDeck[j]]=[militaryMaskDeck[j],militaryMaskDeck[i]];}
   militaryMaskIndex=0;
+  policeSpawnIndex=0;femalePoliceSlot=Math.floor(Math.random()*POLICE_COUNT);
 }
 function createArrivalEnemy(i,x,y){
   const police=i===0,blackClothes=i===BLACK_CLOTHES_SLOT&&BLACK_CLOTHES_WAVES.includes(wave),boss=wave===WAVE_COUNT&&i===4,heavy=i===3||i===4;
+  const femalePolice=police&&policeSpawnIndex++===femalePoliceSlot;
   const difficulty=Math.min(wave,3);
   const hp=boss?86:police?30+difficulty*4:heavy?40+difficulty*4:34+difficulty*4;
-  return {x,y:streetY(y),hp,max:hp,dir:-1,cd:.65+i*.24,hit:0,atk:0,boss,heavy,police,blackClothes,masked:blackClothes||(!police&&!!militaryMaskDeck[militaryMaskIndex++]),variant:i,dead:0,walk:0,arriving:true};
+  return {x,y:streetY(y),hp,max:hp,dir:-1,cd:.65+i*.24,hit:0,atk:0,boss,heavy,police,femalePolice,blackClothes,masked:blackClothes||(!police&&!!militaryMaskDeck[militaryMaskIndex++]),variant:i,dead:0,walk:0,arriving:true};
 }
 
 function updateEnemies(dt,p){for(const e of foes){if(e.hp<=0){e.dead-=dt;continue}if(e.arriving)continue;e.cd-=dt;e.hit-=dt;e.atk-=dt;if(e.hit>0)continue;let ex=p.x-e.x,ey=p.y-e.y;e.dir=ex>=0?1:-1;if(Math.abs(ex)>23||Math.abs(ey)>11){let speed=e.boss?24:36;e.x+=Math.sign(ex)*Math.min(Math.abs(ex),speed*dt);e.y=streetY(e.y+Math.sign(ey)*Math.min(Math.abs(ey),speed*.7*dt));e.walk+=dt*9}else if(e.cd<=0){e.atk=.23;e.cd=e.boss?.9:1.35;if(p.inv<=0&&p.jump<=0){p.hp=Math.max(0,p.hp-(e.boss?13:6));p.hit=.19;p.inv=.85;burst(p.x,p.y-25,'#f66c64');beep(55,.12);if(!p.hp)state='lose'}}}for(let i=0;i<foes.length;i++)for(let j=i+1;j<foes.length;j++){let a=foes[i],b=foes[j];if(a.hp<=0||b.hp<=0||a.arriving||b.arriving)continue;let dx=b.x-a.x,dy=b.y-a.y;if(Math.abs(dx)<15&&Math.abs(dy)<10){let d=(10-Math.abs(dy))*.15,sign=dy>=0?1:-1;a.y=streetY(a.y-d*sign);b.y=streetY(b.y+d*sign)}}foes=foes.filter(e=>e.hp>0||e.dead>0);}
-function enemySheetName(e){return e.blackClothes?'BLACK_CLOTHES':e.police?'POLICE':e.heavy?'ELITE':e.variant===2?'COMMANDO':'SOLDIER'}
+function enemySheetName(e){return e.blackClothes?'BLACK_CLOTHES':e.police?(e.femalePolice?'POLICE_FEMALE':'POLICE'):e.heavy?'ELITE':e.variant===2?'COMMANDO':'SOLDIER'}
 function enemyFrame(e){
   if(e.hp<=0||e.hit>0)return 6;
   if(e.atk>0)return e.police?4:(e.boss||e.heavy?4:3);
@@ -24,7 +26,7 @@ function enemyFrame(e){
 }
 // Match the visible standing height of both heroes (50 px), not the 64 px tile.
 const HERO_BODY_HEIGHT=50;
-const ENEMY_BODY_BOUNDS={BLACK_CLOTHES:{height:59,bottom:61},POLICE:{height:59,bottom:61},SOLDIER:{height:57,bottom:60},ELITE:{height:58,bottom:61},COMMANDO:{height:56,bottom:60}};
+const ENEMY_BODY_BOUNDS={BLACK_CLOTHES:{height:59,bottom:61},POLICE:{height:59,bottom:61},POLICE_FEMALE:{height:59,bottom:61},SOLDIER:{height:57,bottom:60},ELITE:{height:58,bottom:61},COMMANDO:{height:56,bottom:60}};
 // Face-covering patches in original 64px cells: preserve every pixel outside the lower face.
 const MASK_FACE_REGIONS={
  SOLDIER:[[31,14,39,18],[31,14,39,18],[32,15,41,19],[27,13,35,17],[24,13,32,17],[30,12,39,16],[20,10,29,15],[29,13,37,18]],
@@ -82,8 +84,47 @@ function blackClothesFrame(idx,im,sx,sy,sw,sh,walking,step){
   }
   q.putImageData(img,0,0);blackClothesCache.set(key,c);return c;
 }
+// Alternate fictional police officer: use original motion frames, new facial pixels
+// and a tied-back hairstyle. Original atlas and every other NPC stay unchanged.
+const femalePoliceCache=new Map();
+const FEMALE_HEAD_HINTS=[[32,12],[34,12],[37,12],[34,12],[33,12],[40,12],[22,14],[34,12]];
+function femalePoliceFrame(idx,im,sx,sy,sw,sh,walking,step){
+  const key=idx+':'+step;if(femalePoliceCache.has(key))return femalePoliceCache.get(key);
+  const c=document.createElement('canvas');c.width=c.height=64;
+  const q=c.getContext('2d',{willReadFrequently:true});q.imageSmoothingEnabled=false;
+  if(walking)q.drawImage(walking,0,0);else q.drawImage(im,sx,sy,sw,sh,0,0,64,64);
+  const frame=q.getImageData(0,0,64,64),d=frame.data;
+  const [hx,hy]=FEMALE_HEAD_HINTS[idx];let left=64,right=-1,top=64,bottom=-1;
+  for(let y=Math.max(0,hy-7);y<Math.min(25,hy+10);y++)for(let x=Math.max(0,hx-11);x<Math.min(64,hx+11);x++){
+    const p=(y*64+x)*4,R=d[p],G=d[p+1],B=d[p+2];
+    if(d[p+3]>128&&R>110&&R>G+9&&G>B+7){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}
+  }
+  if(right-left<3||bottom-top<3){femalePoliceCache.set(key,c);return c;}
+  // Redraw the lower face and preserve the cap and eye line.
+  const cheekY=top+Math.max(2,Math.floor((bottom-top+1)*.48));
+  const cheekX=Math.round((left+right)/2);
+  for(let y=cheekY;y<=bottom;y++)for(let x=left;x<=right;x++){
+    const p=(y*64+x)*4,R=d[p],G=d[p+1],B=d[p+2];
+    if(d[p+3]<128)continue;
+    if((R>95&&R>G+8&&G>B+6)||(x>=cheekX&&y>=bottom-2&&R<100&&G<90&&B<85&&R>=B)){
+      const shade=Math.max(0,Math.min(3,Math.floor((R+G+B)/130)));
+      const tones=[[137,83,65],[176,111,83],[210,151,111],[239,190,147]],a=tones[shade];
+      d[p]=a[0];d[p+1]=a[1];d[p+2]=a[2];
+    }
+  }
+  q.putImageData(frame,0,0);
+  // Auburn ponytail at the rear of the cap, animated subtly with walking poses.
+  const hairX=Math.max(1,left-5),hairY=Math.max(2,top-2),sway=step===1||step===3?1:0;
+  const r=(x,y,w,h,col)=>{q.fillStyle=col;q.fillRect(x,y,w,h);};
+  r(hairX+1,hairY+1,6,5,'#29232b');r(hairX+1,hairY+3,4,7,'#34272b');
+  r(hairX-1-sway,hairY+7,5,7,'#39292a');r(hairX-sway,hairY+8,3,5,'#88543d');
+  r(hairX+2,hairY+2,2,6,'#79503e');r(hairX+3,hairY+5,2,2,'#b28359');
+  // Small hair tie and a soft highlight distinguish the silhouette.
+  r(hairX+1,hairY+6,3,1,'#637080');r(hairX-sway,hairY+12,2,2,'#4f352c');
+  femalePoliceCache.set(key,c);return c;
+}
 function sheetSprite(name,frame,x,y,dir,scale=1,alpha=1,step=-1,masked=false){
-  const im=enemyImgs[name==='BLACK_CLOTHES'?'POLICE':name];
+  const im=enemyImgs[name==='BLACK_CLOTHES'||name==='POLICE_FEMALE'?'POLICE':name];
   if(!im||!im.complete||!im.naturalWidth)return;
   const cols=3,rows=3,sw=Math.floor(im.naturalWidth/cols),sh=Math.floor(im.naturalHeight/rows);
   const idx=Math.max(0,Math.min(7,frame));
@@ -94,9 +135,9 @@ function sheetSprite(name,frame,x,y,dir,scale=1,alpha=1,step=-1,masked=false){
   g.save();
   g.globalAlpha=alpha;
   g.translate(Math.round(x),Math.round(y));
-  g.scale(dir,1);
+  g.scale(dir*(name==='POLICE_FEMALE'?.87:1),name==='POLICE_FEMALE'?.94:1);
   const walking=step<0?null:walkSprite(im,sx,sy,sw,sh,step);
-  const art=name==='BLACK_CLOTHES'?blackClothesFrame(idx,im,sx,sy,sw,sh,walking,step):masked?maskedEnemyFrame(name,idx,im,sx,sy,sw,sh,walking,step)||walking:walking;
+  const art=name==='POLICE_FEMALE'?femalePoliceFrame(idx,im,sx,sy,sw,sh,walking,step):name==='BLACK_CLOTHES'?blackClothesFrame(idx,im,sx,sy,sw,sh,walking,step):masked?maskedEnemyFrame(name,idx,im,sx,sy,sw,sh,walking,step)||walking:walking;
   if(art)g.drawImage(art,-Math.round(dw/2),-anchorY,dw,dh);
   else g.drawImage(im,sx,sy,sw,sh,-Math.round(dw/2),-anchorY,dw,dh);
   g.restore();
