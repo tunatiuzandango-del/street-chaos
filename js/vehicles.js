@@ -17,6 +17,7 @@ function makeVehicle(kind){
 function spawn(){
   wave++;nextWave=0;gate=0;
   camera=clamp(hero.x-105,0,WORLD_WIDTH-W);
+  if(stage===3){startForestArrival();return;}
   const hasPolice=wave%2===0;
   arrival={t:0,hasPolice,delay:hasPolice?2+Math.random()*3:0,car:null,van:null};
   if(hasPolice)arrival.car=makeVehicle('police');else arrival.van=makeVehicle('suv');
@@ -50,6 +51,7 @@ function updateVehicle(v,dt){
   if(v.t>=end){v.done=true;v.door=false;parkedVehicles.push(v);}
 }
 function updateArrival(dt){
+  if(arrival?.mode==='bush'){updateForestArrival(dt);return;}
   const a=arrival;a.t+=dt;
   if(a.car)updateVehicle(a.car,dt);
   if(!a.van&&a.t>=ARRIVE_TIME+a.delay)a.van=makeVehicle('van');
@@ -165,6 +167,7 @@ function drawArrivalVehicle(v){
   }
 }
 function drawArrivalVan(){
+  if(stage===3)return;
   const vehicles=parkedVehicles.slice();
   if(arrival){for(const v of [arrival.car,arrival.van])if(v&&!v.done)vehicles.push(v);}
   vehicles.sort((a,b)=>a.y-b.y);
