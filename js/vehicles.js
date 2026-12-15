@@ -12,7 +12,7 @@ function makeVehicle(kind){
     }
   }
   const from=camera+W+8;
-  return {kind,t:0,from,stop,x:from,y:kind==='police'?118:138,door:false,done:false,created:0,passengers:[]};
+  return {kind,t:0,from,stop,x:from,y:kind==='police'?118:kind==='van'?142:138,door:false,done:false,created:0,passengers:[]};
 }
 function spawn(){
   wave++;nextWave=0;gate=0;
