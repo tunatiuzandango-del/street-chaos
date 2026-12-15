@@ -16,6 +16,7 @@
 - `js/vehicles.js` — машины
 - `js/combat.js` — бой
 - `js/controls.js` — управление
+- `js/cutscene.js` — финальная заставка на движке игры
 - `js/game.js` — цикл, HUD, меню
 - assets/heroes/ и assets/enemies/ — PNG/WebP.
 - assets/manifest.json — контрольные Git SHA-1 оригинальных изображений.
