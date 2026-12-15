@@ -2,6 +2,8 @@
 
 [Играть — постоянная ссылка](https://tunatiuzandango-del.github.io/street-chaos/?v=03&utm_source=chatgpt.com)
 
+Кнопка «▶ Финал» позволяет посмотреть эпилог без прохождения игры.
+
 Статическая браузерная игра, без зависимостей и сборки. Локальный запуск: `python -m http.server 8000`, затем http://localhost:8000. Тест: `node tests/regression.cjs` (Node.js 18+).
 
 ## Структура
