@@ -1,10 +1,11 @@
 // Original in-engine opening, inspired by the supplied room photograph.
 const INTRO_DURATION=13.4, INTRO_NAMES=['BONDAR','PASHA','KLADOVKA'];
 let intro=null,introRoom=null,introHall=null;
-function beginIntro(name){intro={t:0,paused:false,name,knocks:0};ending=null;state='intro';keys.clear();document.querySelectorAll('[data-key]').forEach(b=>b.classList.remove('on'));beep(280,.09,'triangle');}
+function beginIntro(name){stopIntroBeat();intro={t:0,paused:false,name,knocks:0};ending=null;state='intro';keys.clear();document.querySelectorAll('[data-key]').forEach(b=>b.classList.remove('on'));beep(280,.09,'triangle');}
 function updateIntro(dt){
   if(!intro||intro.paused)return;
   intro.t=Math.min(INTRO_DURATION,intro.t+dt);
+  updateIntroBeat(intro.t);
   const knocks=[5.2,5.65,6.1,7.0,7.38,7.76];
   while(intro.knocks<knocks.length&&intro.t>=knocks[intro.knocks]){intro.knocks++;beep(58,.12,'triangle');}
   if(intro.t>=INTRO_DURATION){const name=intro.name;intro=null;start(name);}

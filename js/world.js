@@ -511,6 +511,28 @@ function drawBackgroundGroups(cam){
     }
   }
 }
+// Decorative aircraft only; independent of enemies, damage and camera motion.
+const SKY_DRONE_INTERVAL=30, SKY_DRONE_DURATION=4.5;
+let skyDroneClock=0;
+function resetSkyDrone(){skyDroneClock=0;}
+function updateSkyDrone(dt){skyDroneClock+=dt;}
+function skyDronePose(){
+  const pass=Math.floor((skyDroneClock+1e-8)/SKY_DRONE_INTERVAL);
+  if(pass<1)return null;
+  const elapsed=Math.max(0,skyDroneClock-pass*SKY_DRONE_INTERVAL);
+  if(elapsed>=SKY_DRONE_DURATION)return null;
+  const dir=pass%2?1:-1,progress=elapsed/SKY_DRONE_DURATION;
+  return {x:dir===1?-25+(W+50)*progress:W+25-(W+50)*progress,y:31+Math.round(Math.sin(progress*6.28)*3),dir};
+}
+function drawSkyDrone(){
+  const p=skyDronePose();if(!p)return;
+  g.save();g.translate(Math.round(p.x),p.y);g.scale(p.dir,1);
+  // Small distant generic flying silhouette, no combat behavior.
+  rect(-12,-1,23,2,'#46505a');rect(-5,-3,12,4,'#59636a');
+  rect(-2,-4,7,2,'#899096');rect(7,-2,5,2,'#454d55');
+  rect(-12,-3,3,4,'#46505a');rect(-8,1,14,1,'#343f49');
+  g.restore();
+}
 function background(){
   if(!cityLayers)cityLayers=buildCity();
   const l=cityLayers,cam=Math.round(camera);
@@ -522,4 +544,5 @@ function background(){
   if(tx>-80&&tx<W)g.drawImage(l.trolley,Math.round(tx),80);
   drawWrecks(l.wrecks,cam);
   drawBackgroundGroups(cam);
+  if(state==='play'||state==='pause')drawSkyDrone();
 }

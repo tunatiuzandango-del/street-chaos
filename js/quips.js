@@ -121,7 +121,7 @@ function updateWaveQuip(dt){
 function drawWaveQuip(p){
   if(!waveQuip||waveQuip.remaining<=0)return;
   g.save();
-  g.font=`bold ${QUIP_FONT_SIZE}px monospace`;g.textAlign='center';g.fillStyle='#000000';
+  g.font=`${QUIP_FONT_SIZE}px Arial, sans-serif`;g.textAlign='center';g.fillStyle='#000000';
   const rows=[];let row='';
   for(const word of waveQuip.text.split(' ')){
     const next=row?row+' '+word:word;
@@ -132,7 +132,7 @@ function drawWaveQuip(p){
   const x=clamp(p.x-camera,4+width/2,W-4-width/2);
   const z=p.jump>0?Math.sin(p.jump/.65*Math.PI)*24:0;
   const y=Math.max(34,p.y-z-(p.name==='KLADOVKA'?KLADOVKA_BODY_PX:BONDAR_BODY_PX)-15-(rows.length-1)*(QUIP_FONT_SIZE+1));
-  for(let i=0;i<rows.length;i++)text(rows[i],Math.round(x),Math.round(y+i*(QUIP_FONT_SIZE+1)),'#000000',QUIP_FONT_SIZE,'center');
+  for(let i=0;i<rows.length;i++)g.fillText(rows[i],Math.round(x),Math.round(y+i*(QUIP_FONT_SIZE+1)));
   g.restore();
 }
 
@@ -172,7 +172,7 @@ function drawEnemyQuips(){
     if(!group.length)continue;
     const center=group.reduce((sum,e)=>sum+e.x,0)/group.length-camera;
     const top=Math.min(...group.map(e=>e.y-(e.boss?BOSS_BODY_HEIGHT:HERO_BODY_HEIGHT)));
-    g.save();g.font=`bold ${QUIP_FONT_SIZE}px monospace`;g.textAlign='center';g.fillStyle='#000000';
+    g.save();g.font=`${QUIP_FONT_SIZE}px Arial, sans-serif`;g.textAlign='center';g.fillStyle='#000000';
     const rows=[];let row='';
     for(const word of v.groupQuip.text.split(' ')){
       const next=row?row+' '+word:word;
@@ -183,7 +183,7 @@ function drawEnemyQuips(){
     if(center+width/2>=0&&center-width/2<=W){
       const x=clamp(center,4+width/2,W-4-width/2);
       const y=Math.max(43,top-13-(rows.length-1)*(QUIP_FONT_SIZE+1));
-      for(let i=0;i<rows.length;i++)text(rows[i],Math.round(x),Math.round(y+i*(QUIP_FONT_SIZE+1)),'#000000',QUIP_FONT_SIZE,'center');
+      for(let i=0;i<rows.length;i++)g.fillText(rows[i],Math.round(x),Math.round(y+i*(QUIP_FONT_SIZE+1)));
     }
     g.restore();
   }
@@ -215,7 +215,7 @@ function updateCivilianQuip(dt){
 function drawCivilianQuip(){
   if(!civilianQuip||civilianQuip.person.hp<=0)return;
   const p=civilianQuip.person,center=p.x-camera;
-  g.save();g.font=`bold ${QUIP_FONT_SIZE}px monospace`;g.textAlign='center';g.fillStyle='#000000';
+  g.save();g.font=`${QUIP_FONT_SIZE}px Arial, sans-serif`;g.textAlign='center';g.fillStyle='#000000';
   const rows=[];let row='';
   for(const word of civilianQuip.text.split(' ')){
     const next=row?row+' '+word:word;
@@ -225,7 +225,7 @@ function drawCivilianQuip(){
   const width=Math.max(...rows.map(s=>g.measureText(s).width),0);
   if(center+width/2>=0&&center-width/2<=W){
     const x=clamp(center,4+width/2,W-4-width/2),y=Math.max(34,p.y-HERO_BODY_HEIGHT-15-(rows.length-1)*(QUIP_FONT_SIZE+1));
-    for(let i=0;i<rows.length;i++)text(rows[i],Math.round(x),Math.round(y+i*(QUIP_FONT_SIZE+1)),'#000000',QUIP_FONT_SIZE,'center');
+    for(let i=0;i<rows.length;i++)g.fillText(rows[i],Math.round(x),Math.round(y+i*(QUIP_FONT_SIZE+1)));
   }
   g.restore();
 }
