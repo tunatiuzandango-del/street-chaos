@@ -1,7 +1,91 @@
 // v0.5: original pixel-art scenery inspired by Kryvyi Rih street references.
 // Decorative composite, not a geographical reconstruction. Game coordinates unchanged.
 let cityLayers=null;
-function cityDistrict(x){return x<245?'ЖИЛОЙ РАЙОН':x<465?'РЫНОК ЮБИЛЕЙНЫЙ':x<720?'АВТОВОКЗАЛ':x<1050?'95-Й КВАРТАЛ':x<1390?'ПРОМЫШЛЕННЫЙ РАЙОН':x<1750?'ОКРАИНА':x<2160?'СТАРЫЙ ПРОСПЕКТ':x<2510?'ТЕАТРАЛЬНАЯ ПЛОЩАДЬ':x<2940?'ПАРК И НАБЕРЕЖНАЯ':'ЦВЕТОЧНЫЕ ЧАСЫ'}
+// Ordered districts: [id, HUD name, start, end, original drawing origin].
+const CITY_DISTRICTS=[
+  [
+    "housing",
+    "ЖИЛОЙ РАЙОН",
+    0,
+    285,
+    0
+  ],
+  [
+    "market",
+    "РЫНОК ЮБИЛЕЙНЫЙ",
+    285,
+    590,
+    245
+  ],
+  [
+    "outskirts",
+    "ОКРАИНА",
+    590,
+    960,
+    1390
+  ],
+  [
+    "quarter95",
+    "95-Й КВАРТАЛ",
+    960,
+    1310,
+    720
+  ],
+  [
+    "clock",
+    "ЦВЕТОЧНЫЕ ЧАСЫ",
+    1310,
+    1870,
+    2940
+  ],
+  [
+    "industrial",
+    "ПРОМЫШЛЕННЫЙ РАЙОН",
+    1870,
+    2240,
+    1050
+  ],
+  [
+    "bus",
+    "АВТОВОКЗАЛ",
+    2240,
+    2530,
+    465
+  ],
+  [
+    "avenue",
+    "СТАРЫЙ ПРОСПЕКТ",
+    2530,
+    2940,
+    1750
+  ],
+  [
+    "theatre",
+    "ТЕАТРАЛЬНАЯ ПЛОЩАДЬ",
+    2940,
+    3300,
+    2160
+  ],
+  [
+    "park",
+    "ПАРК И НАБЕРЕЖНАЯ",
+    3300,
+    3730,
+    2510
+  ],
+  [
+    "railway",
+    "ЖЕЛЕЗНОДОРОЖНЫЙ ВОКЗАЛ ДОЛГИНЦЕВО",
+    3730,
+    4330,
+    3730
+  ]
+];
+const districtOffset=id=>{const d=CITY_DISTRICTS.find(d=>d[0]===id);return d[2]-d[4]};
+function cityDistrict(x){return (CITY_DISTRICTS.find(d=>x<d[3])||CITY_DISTRICTS[CITY_DISTRICTS.length-1])[1]}
+// Translate old world positions with their original district, not with the new index.
+const LEGACY_DISTRICTS=[[0,245,'housing'],[245,465,'market'],[465,720,'bus'],[720,1050,'quarter95'],[1050,1390,'industrial'],[1390,1750,'outskirts'],[1750,2160,'avenue'],[2160,2510,'theatre'],[2510,2940,'park'],[2940,3500,'clock']];
+function remapOldX(x){const d=LEGACY_DISTRICTS.find(d=>x>=d[0]&&x<d[1]);return d?x+districtOffset(d[2]):x;}
 function makeCityLayer(w,h,draw){
   const c=document.createElement('canvas');c.width=w;c.height=h;const q=c.getContext('2d');q.imageSmoothingEnabled=false;
   const r=(x,y,w,h,col)=>{if(w<=0||h<=0)return;q.fillStyle=col;q.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
@@ -19,15 +103,20 @@ function buildCity(){
       r(x+8,y+7,w-13,2,'#c4cfd0');
     }
   });
-  const far=makeCityLayer(2200,180,({r,hash})=>{
-    for(let i=0;i<59;i++){
+  const far=makeCityLayer(Math.max(2200,Math.ceil((WORLD_WIDTH-W)*.55)+W),180,({r,hash})=>{
+    for(let i=0;i<Math.ceil((WORLD_WIDTH*.55+W)/38)+1;i++){
       const x=i*38-13,h=17+Math.floor(hash(i,2)*39),top=95-h,ww=30+Math.floor(hash(i,3)*11);
       r(x,top,ww,h,'#92a2a6');r(x+ww-5,top,5,h,'#7e929a');r(x-1,top-1,ww+2,2,'#aab4b3');
       for(let y=top+5;y<93;y+=7)for(let j=0;j<ww-5;j+=6)if(hash(j+y,i)>.2)r(x+j+2,y,3,3,'#748990');
     }
-    for(let i=0;i<200;i++){let x=i*11,y=90-Math.floor(hash(i,11)*15);r(x,y,14,98-y,'#6e896f');r(x+3,y-2,8,5,'#829774')}
+    for(let i=0;i<Math.ceil((WORLD_WIDTH*.55+W)/11)+1;i++){let x=i*11,y=90-Math.floor(hash(i,11)*15);r(x,y,14,98-y,'#6e896f');r(x+3,y-2,8,5,'#829774')}
   });
-  const street=makeCityLayer(WORLD_WIDTH,180,({r,line,poly,label,hash})=>{
+  const street=makeCityLayer(WORLD_WIDTH,180,({r:rawR,line:rawLine,poly:rawPoly,label:rawLabel,hash})=>{
+    let offset=0;
+    const r=(x,...args)=>rawR(x+offset,...args);
+    const line=(x,y,X,Y,col)=>rawLine(x+offset,y,X+offset,Y,col);
+    const poly=(points,col)=>rawPoly(points.map(([x,y])=>[x+offset,y]),col);
+    const label=(s,x,...args)=>rawLabel(s,x+offset,...args);
     const panel=(x,base,w,floors,seed,brick=false)=>{
       const unit=floors>8?7:11,h=floors*unit+6,top=base-h,side=12;
       const wall=brick?'#a78d77':'#b2b4ac',light=brick?'#bf9f85':'#c5c6bb',shade=brick?'#806b61':'#858e90';
@@ -77,12 +166,19 @@ function buildCity(){
       r(x+6,y-hh+2,ww-14,5,'#4f6771');r(x+ww-7,y-hh+3,4,5,'#8fa7ab');for(let j=9;j<ww-7;j+=7)r(x+j,y-hh+2,1,5,'#c2c9c3');
       r(x+1,y-3,ww-2,1,'#c6c5b6');r(x+2,y-1,5,5,'#333d42');r(x+ww-9,y-1,5,5,'#333d42');r(x+3,y,3,3,'#8a9291');r(x+ww-8,y,3,3,'#8a9291');r(x+ww-2,y-5,2,2,'#eee0a5');r(x,y-5,2,2,'#ac655b');
     };
+    // housing: original artwork at its new world position.
+    offset=districtOffset('housing');
+    {
     // Housing district: panel blocks, colored end panels, lawns and tall poplars.
     panel(-14,98,104,9,2);panel(103,98,92,9,4);panel(205,97,75,5,5,true);
     r(0,97,272,14,'#7d8c58');r(0,104,265,3,'#c2bba0');poly([[0,111],[65,99],[70,99],[20,111]],'#b6b49a');
     for(const [x,h,seed] of [[13,77,3],[53,84,9],[89,73,11],[148,83,15],[181,65,8],[230,69,14]])tree(x,104,h,seed,true);
     tree(114,103,30,5);tree(205,106,29,18);
     r(33,101,16,2,'#806b53');r(34,103,2,3,'#595f53');r(47,103,2,3,'#595f53');
+    }
+    // market: original artwork at its new world position.
+    offset=districtOffset('market');
+    {
     // Brick apartment storefronts and the low market entrance.
     panel(265,96,82,5,7,true);panel(352,96,66,5,9,true);
     shop(256,78,39,'АПТЕКА','#e9e2c9');label('АПТЕКА',275,82,5,'#995449');
@@ -96,15 +192,21 @@ function buildCity(){
     r(423,92,8,6,'#c18a4e');r(442,91,7,7,'#6a9290');
     tree(399,98,47,20,true);tree(492,99,52,12,true);
     van(335,108,'#c2b8a6','car');van(449,108,'#e2c9a1');van(492,108,'#caa547','bus');
-    // Station: broad blue fascia, glass frontage, square and red cafe awnings.
-    panel(509,91,66,7,6);tree(516,100,46,21,true);
-    r(536,60,141,39,'#c0c2b9');r(531,59,150,4,'#87969a');r(536,64,141,8,'#426582');label('АВТОВОКЗАЛ',606,70,9,'#e6ddc7');
-    r(543,74,127,22,'#4f6c77');
-    for(let x=545;x<669;x+=10){r(x,75,7,18,(x%3)?'#78959a':'#63818b');r(x+3,75,1,18,'#c7cbc0')}
-    r(543,83,127,1,'#d3cfc0');r(543,94,127,3,'#8c958e');r(594,86,24,13,'#374f5b');r(593,84,27,3,'#3e6079');r(605,88,1,10,'#c1c8be');
-    r(532,99,152,5,'#b5b4a5');r(560,105,35,4,'#6f8251');r(566,104,24,2,'#87945b');
-    for(let i=0;i<3;i++){let x=674+i*17;poly([[x,83],[x+9,75],[x+20,83]],'#a9574c');r(x+1,82,18,3,'#e0b9a1');r(x+2,85,15,13,'#755d4b');r(x+4,85,11,11,'#c9b799');r(x+2,84,2,15,'#7b5043');r(x+17,84,2,15,'#7b5043')}
-    tree(725,102,36,32);van(627,109,'#d5d5bf');van(705,110,'#6d8793','car');
+    }
+    // outskirts: original artwork at its new world position.
+    offset=districtOffset('outskirts');
+    {
+    panel(1411,98,87,9,16);panel(1530,97,95,9,18);panel(1650,98,93,5,19,true);
+    r(1406,98,344,12,'#798955');r(1420,104,315,3,'#bdb9a0');
+    for(const [x,h,seed] of [[1422,63,62],[1497,79,63],[1517,58,64],[1625,71,65],[1734,65,66]])tree(x,105,h,seed,true);
+    tree(1588,106,33,68);tree(1699,106,34,69);
+    r(1450,88,38,11,'#a8a58f');r(1447,86,44,3,'#7c8b8c');for(let x=1453;x<1488;x+=12){r(x,91,10,8,'#667573');line(x,92,x+8,92,'#a4a795')}
+    r(1630,86,24,3,'#607d83');r(1631,89,2,13,'#67756e');r(1650,89,2,13,'#67756e');r(1633,98,15,2,'#9d8265');label('ОСТАНОВКА',1642,85,5,'#414d50');
+    shop(1670,80,49,'МАГАЗИН','#8b6355');van(1570,109,'#a5a9a2','car');
+    }
+    // quarter95: original artwork at its new world position.
+    offset=districtOffset('quarter95');
+    {
     // A stylized urban square and tall clock-topped landmark.
     panel(727,98,72,12,8);panel(808,96,66,11,10);panel(962,97,85,5,11,true);
     r(730,84,70,13,'#b5b1a0');shop(730,79,69,'ТОРГОВЫЙ ЦЕНТР','#627b86');
@@ -116,6 +218,31 @@ function buildCity(){
     shop(956,79,48,'МАГАЗИН','#8e6e5e');shop(1005,79,44,'КАВА','#536f70');
     tree(936,103,36,43);tree(1030,104,40,47);
     van(803,109,'#d2d4bd','car');van(952,109,'#9b605a','car');
+    }
+    // clock: original artwork at its new world position.
+    offset=districtOffset('clock');
+    {
+    // Flower clock inspired by the city's large slanted planted dial.
+    r(2940,94,560,16,'#778d60');panel(2944,94,69,5,36,true);panel(3350,96,140,9,38);
+    for(const x of [2950,3010,3280,3324,3468])tree(x,105,48+Math.floor(hash(x,99)*20),x);
+    const cx=3160,cy=64,rx=104,ry=35;
+    for(let dy=-ry-4;dy<=ry+4;dy++){
+      const dx=Math.round((rx+4)*Math.sqrt(Math.max(0,1-(dy/(ry+4))**2)));r(cx-dx,cy+dy,dx*2+1,1,'#4e6465');
+    }
+    for(let dy=-ry;dy<=ry;dy++){
+      const dx=Math.round(rx*Math.sqrt(Math.max(0,1-(dy/ry)**2)));r(cx-dx,cy+dy,dx*2+1,1,'#6d8757');
+      for(let xx=-dx+1;xx<dx;xx+=3){let t=Math.atan2(dy/ry,xx/rx),d=Math.hypot(xx/rx,dy/ry);let col=d>.84?'#c6b851':d<.35?'#af594e':Math.sin(t*4+d*6)>.2?'#b55b50':'#98a871';r(cx+xx,cy+dy,2,1,col);}
+    }
+    for(let i=0;i<12;i++){let t=i*Math.PI/6,x=cx+Math.round(Math.sin(t)*87),y=cy-Math.round(Math.cos(t)*28);if(i%3===0)label(i===0?'12':String(i),x,y+3,9,'#f0c66e');else r(x-2,y-1,4,3,'#e1c16c');}
+    poly([[cx-2,cy+2],[cx-30,cy-22],[cx-23,cy-25],[cx+3,cy-2]],'#ece7d5');
+    poly([[cx-3,cy-1],[cx+57,cy+9],[cx+54,cy+15],[cx-1,cy+3]],'#e6e3d3');r(cx-3,cy-3,7,7,'#c7d1c8');
+    r(3082,16,156,8,'#445c59');label('КРИВИЙ РІГ',3160,22,7,'#e1dfc9');
+    r(3066,101,185,5,'#9eab84');r(3075,106,166,3,'#bfc0a8');
+    shop(3390,78,71,'КАФЕ','#697c70');van(3432,108,'#b4c2bb','car');
+    }
+    // industrial: original artwork at its new world position.
+    offset=districtOffset('industrial');
+    {
     // New fictional industrial district and outskirts.
     panel(1055,98,96,9,14);panel(1162,98,76,5,15,true);
     r(1050,98,190,11,'#78865a');
@@ -127,13 +254,23 @@ function buildCity(){
     r(1307,29,10,25,'#8c7363');r(1305,27,14,3,'#686e6d');r(1314,29,3,25,'#665f5a');
     r(1382,89,25,11,'#767b73');for(let x=1383;x<1407;x+=4)r(x,88,1,15,'#a1a393');
     van(1220,108,'#a69d7b','car');van(1370,108,'#aaa397');
-    panel(1411,98,87,9,16);panel(1530,97,95,9,18);panel(1650,98,93,5,19,true);
-    r(1406,98,344,12,'#798955');r(1420,104,315,3,'#bdb9a0');
-    for(const [x,h,seed] of [[1422,63,62],[1497,79,63],[1517,58,64],[1625,71,65],[1734,65,66]])tree(x,105,h,seed,true);
-    tree(1588,106,33,68);tree(1699,106,34,69);
-    r(1450,88,38,11,'#a8a58f');r(1447,86,44,3,'#7c8b8c');for(let x=1453;x<1488;x+=12){r(x,91,10,8,'#667573');line(x,92,x+8,92,'#a4a795')}
-    r(1630,86,24,3,'#607d83');r(1631,89,2,13,'#67756e');r(1650,89,2,13,'#67756e');r(1633,98,15,2,'#9d8265');label('ОСТАНОВКА',1642,85,5,'#414d50');
-    shop(1670,80,49,'МАГАЗИН','#8b6355');van(1570,109,'#a5a9a2','car');
+    }
+    // bus: original artwork at its new world position.
+    offset=districtOffset('bus');
+    {
+    // Station: broad blue fascia, glass frontage, square and red cafe awnings.
+    panel(509,91,66,7,6);tree(516,100,46,21,true);
+    r(536,60,141,39,'#c0c2b9');r(531,59,150,4,'#87969a');r(536,64,141,8,'#426582');label('АВТОВОКЗАЛ',606,70,9,'#e6ddc7');
+    r(543,74,127,22,'#4f6c77');
+    for(let x=545;x<669;x+=10){r(x,75,7,18,(x%3)?'#78959a':'#63818b');r(x+3,75,1,18,'#c7cbc0')}
+    r(543,83,127,1,'#d3cfc0');r(543,94,127,3,'#8c958e');r(594,86,24,13,'#374f5b');r(593,84,27,3,'#3e6079');r(605,88,1,10,'#c1c8be');
+    r(532,99,152,5,'#b5b4a5');r(560,105,35,4,'#6f8251');r(566,104,24,2,'#87945b');
+    for(let i=0;i<3;i++){let x=674+i*17;poly([[x,83],[x+9,75],[x+20,83]],'#a9574c');r(x+1,82,18,3,'#e0b9a1');r(x+2,85,15,13,'#755d4b');r(x+4,85,11,11,'#c9b799');r(x+2,84,2,15,'#7b5043');r(x+17,84,2,15,'#7b5043')}
+    tree(725,102,36,32);van(627,109,'#d5d5bf');van(705,110,'#6d8793','car');
+    }
+    // avenue: original artwork at its new world position.
+    offset=districtOffset('avenue');
+    {
     // New fictional scenery, original pixel art based on public architectural photos.
     // Historic avenue: warm plaster facades, arched windows and ornamental cornices.
     const oldHouse=(x,w,base,seed)=>{
@@ -155,6 +292,10 @@ function buildCity(){
     r(1750,99,405,11,'#b2ae96');for(let x=1755;x<2155;x+=15)r(x,105,12,1,'#9a9987');
     for(const x of [1790,1853,2011,2136])tree(x,103,34,Math.floor(x/11));
     for(const x of [1820,1984,2080]){r(x,103,17,3,'#8f6e50');r(x+2,106,2,4,'#555b54');r(x+13,106,2,4,'#555b54');}
+    }
+    // theatre: original artwork at its new world position.
+    offset=districtOffset('theatre');
+    {
     // Theatre-inspired neoclassical facade, with an arched central window and columns.
     panel(2155,96,62,5,32,true);panel(2450,97,63,5,33,true);
     r(2220,53,227,45,'#b8b5a4');r(2217,53,233,4,'#dbd6be');
@@ -171,6 +312,10 @@ function buildCity(){
     for(let y=98;y<108;y+=3)r(2214-(y-98),y,240+(y-98)*2,2,'#beb9a7');
     label('ТЕАТР',2334,96,6,'#e5dcc5');
     tree(2190,102,38,81);tree(2482,103,44,82);
+    }
+    // park: original artwork at its new world position.
+    offset=districtOffset('park');
+    {
     // Riverside park scenery: stylized white colonnade, boat pavilion and broad river.
     r(2512,83,428,27,'#72978f');
     for(let i=0;i<110;i++){let xx=2513+Math.floor(hash(i,84)*425),yy=85+Math.floor(hash(i,93)*22);r(xx,yy,3+Math.floor(hash(i,83)*11),1,i%2?'#8caaa2':'#577e7d');}
@@ -183,26 +328,51 @@ function buildCity(){
     for(let y=79;y<88;y+=2)r(2694-(y-79),y,38+(y-79)*2,1,'#d1cbb5');
     for(let i=0;i<4;i++){let x=2641+i*29,y=91+i%2*4;poly([[x,y],[x+17,y],[x+14,y+4],[x+3,y+4]],i%2?'#dab75e':'#bd8052');r(x+6,y-2,5,2,'#e1d8b7');}
     r(2512,106,428,5,'#b6b7a3');for(let x=2515;x<2939;x+=13){r(x,96,1,10,'#686e64');line(x,99,x+13,99,'#9d9d8a');}
-    // Flower clock inspired by the city's large slanted planted dial.
-    r(2940,94,560,16,'#778d60');panel(2944,94,69,5,36,true);panel(3350,96,140,9,38);
-    for(const x of [2950,3010,3280,3324,3468])tree(x,105,48+Math.floor(hash(x,99)*20),x);
-    const cx=3160,cy=64,rx=104,ry=35;
-    for(let dy=-ry-4;dy<=ry+4;dy++){
-      const dx=Math.round((rx+4)*Math.sqrt(Math.max(0,1-(dy/(ry+4))**2)));r(cx-dx,cy+dy,dx*2+1,1,'#4e6465');
     }
-    for(let dy=-ry;dy<=ry;dy++){
-      const dx=Math.round(rx*Math.sqrt(Math.max(0,1-(dy/ry)**2)));r(cx-dx,cy+dy,dx*2+1,1,'#6d8757');
-      for(let xx=-dx+1;xx<dx;xx+=3){let t=Math.atan2(dy/ry,xx/rx),d=Math.hypot(xx/rx,dy/ry);let col=d>.84?'#c6b851':d<.35?'#af594e':Math.sin(t*4+d*6)>.2?'#b55b50':'#98a871';r(cx+xx,cy+dy,2,1,col);}
+    // New fictional railway district. All art is scenery, not a real station plan.
+    offset=0;
+    {
+      const x=CITY_DISTRICTS[10][2];
+      // Station square, greenery, platform canopy and distant passenger train.
+      r(x,94,600,17,'#88936e');r(x+8,102,584,8,'#b7b4a1');
+      r(x+8,89,584,3,'#646d6d');r(x+8,94,584,2,'#61696b');
+      for(let a=x+12;a<x+590;a+=12)r(a,89,2,8,'#85806e');
+      for(let k=0;k<3;k++){
+        const a=x+20+k*90;
+        r(a,66,84,23,'#536d83');r(a,65,84,3,'#9baeb2');r(a,82,84,3,'#c1ac73');
+        for(let j=0;j<7;j++){r(a+5+j*11,70,8,9,'#3d5665');r(a+6+j*11,70,6,1,'#a8bdc0');}
+        r(a+5,87,74,3,'#333d43');
+      }
+      r(x+10,62,268,4,'#a6aaa2');r(x+9,60,270,2,'#657f86');
+      for(let a=x+20;a<x+280;a+=40)r(a,66,2,25,'#737e7a');
+      // Main railway building: light plaster, raised centre, blue roof and arched entrance.
+      const a=x+168,b=x+432,m=x+300;
+      r(a,47,b-a,51,'#c8baa0');r(a,48,5,50,'#e3d1b3');r(b-6,47,6,51,'#9d9685');
+      poly([[a-7,47],[a+12,36],[b-12,36],[b+7,47]],'#556e79');
+      r(a-5,46,b-a+10,3,'#879b9f');
+      for(const ax of [a+9,a+37,a+65,b-78,b-50,b-22]){
+        r(ax-2,55,19,24,'#dfcfb2');r(ax,57,15,20,'#45616b');
+        r(ax+2,57,11,2,'#a6bab8');r(ax+7,59,1,18,'#bac3ba');r(ax-2,79,19,2,'#9b9483');
+      }
+      r(m-42,27,84,71,'#d5c7ad');
+      poly([[m-48,27],[m,11],[m+48,27]],'#657c83');r(m-46,27,92,3,'#a6ada4');
+      r(m-32,34,64,17,'#a5ad9f');r(m-32,34,64,2,'#e6dac0');
+      label('ДОВГИНЦЕВЕ',m,44,7,'#3c555d');
+      r(m-14,16,28,14,'#d8d1b8');r(m-5,18,10,10,'#61797a');
+      r(m-3,19,6,8,'#e5d8b6');line(m,23,m,20,'#42565a');line(m,23,m+3,24,'#42565a');
+      for(const ax of [m-35,m+29]){r(ax-2,55,9,3,'#eee2c6');r(ax,58,5,34,'#ece0c4');r(ax+4,58,1,34,'#a8a99b');r(ax-2,92,9,3,'#b6ad98');}
+      poly([[m-23,97],[m-23,65],[m-18,58],[m-10,54],[m+10,54],[m+18,58],[m+23,65],[m+23,97]],'#eee1c3');
+      poly([[m-18,96],[m-18,66],[m-13,60],[m-7,58],[m+7,58],[m+13,60],[m+18,66],[m+18,96]],'#405961');
+      r(m-1,66,2,30,'#b6c4bb');r(m-18,78,36,2,'#a1b1ac');
+      r(a-4,97,b-a+8,3,'#a19b8b');r(a-9,100,b-a+18,3,'#c7c2ae');r(a-14,104,b-a+28,3,'#a5a79a');
+      // Station-side kiosks, benches and trees at the ends of the square.
+      shop(x+12,78,62,'КАСИ','#607c83');shop(x+484,78,76,'КАВА','#947b63');
+      tree(x+90,104,43,121);tree(x+460,104,41,123);tree(x+582,104,55,125,true);
+      for(const z of [x+106,x+470,x+546]){r(z,104,21,3,'#92785b');r(z+2,107,2,3,'#5f6661');r(z+17,107,2,3,'#5f6661');}
     }
-    for(let i=0;i<12;i++){let t=i*Math.PI/6,x=cx+Math.round(Math.sin(t)*87),y=cy-Math.round(Math.cos(t)*28);if(i%3===0)label(i===0?'12':String(i),x,y+3,9,'#f0c66e');else r(x-2,y-1,4,3,'#e1c16c');}
-    poly([[cx-2,cy+2],[cx-30,cy-22],[cx-23,cy-25],[cx+3,cy-2]],'#ece7d5');
-    poly([[cx-3,cy-1],[cx+57,cy+9],[cx+54,cy+15],[cx-1,cy+3]],'#e6e3d3');r(cx-3,cy-3,7,7,'#c7d1c8');
-    r(3082,16,156,8,'#445c59');label('КРИВИЙ РІГ',3160,22,7,'#e1dfc9');
-    r(3066,101,185,5,'#9eab84');r(3075,106,166,3,'#bfc0a8');
-    shop(3390,78,71,'КАФЕ','#697c70');van(3432,108,'#b4c2bb','car');
     // Pavement furniture and overhead trolley wires.
-    for(let i=0;i<350;i++){let x=i*11+Math.floor(hash(i,4)*6),y=98+Math.floor(hash(i,9)*10);r(x,y,2+Math.floor(hash(i,6)*5),1,['#7c845f','#a2a28a','#b6b29d'][i%3])}
-    for(const x of [24,157,288,416,554,695,808,951,1035,1160,1285,1418,1547,1680,1790,1920,2050,2180,2480,2530,2680,2830,2980,3090,3280,3440])lamp(x);
+    for(let i=0;i<Math.ceil(WORLD_WIDTH/11);i++){let x=i*11+Math.floor(hash(i,4)*6),y=98+Math.floor(hash(i,9)*10);r(x,y,2+Math.floor(hash(i,6)*5),1,['#7c845f','#a2a28a','#b6b29d'][i%3])}
+    for(const x of [24,157,288,416,554,695,808,951,1035,1160,1285,1418,1547,1680,1790,1920,2050,2180,2480,2530,2680,2830,2980,3090,3280,3440].map(remapOldX).concat([3780,3930,4100,4260]))lamp(x);
     for(let x=0;x<WORLD_WIDTH;x+=138){line(x,35,x+70,39,'#687d82');line(x+70,39,x+138,35,'#687d82');line(x,41,x+138,43,'#7c8e91')}
     r(0,110,WORLD_WIDTH,3,'#c2beb0');r(0,113,WORLD_WIDTH,2,'#858a83');
   });
@@ -212,7 +382,7 @@ function buildCity(){
     for(let i=0;i<1500;i++){let x=Math.floor(hash(i,61)*WORLD_WIDTH),y=120+Math.floor(hash(i,74)*60);r(x,y,1+Math.floor(hash(i,77)*3),1,['#626d70','#798181','#828787'][i%3])}
     for(let x=10;x<WORLD_WIDTH;x+=55){r(x,146,29,2,'#b9bcaf');r(x,148,29,1,'#8e9895')}
     for(const x of [83,306,474,646,851,1007,1134,1285,1474,1690]){line(x,157,x+8,153,'#515e63');line(x+8,153,x+13,154,'#515e63');line(x+13,154,x+20,150,'#586367')}
-    for(const x of [240,708,1080,1400,1760,2150,2510,2940,3300])for(let j=0;j<6;j++){r(x+j*7,120,4,14,'#bbc0b3');r(x+j*7,121,4,1,'#d0cfc2')}
+    for(const x of [...CITY_DISTRICTS.slice(1).map(d=>d[2]-5),4210])for(let j=0;j<6;j++){r(x+j*7,120,4,14,'#bbc0b3');r(x+j*7,121,4,1,'#d0cfc2')}
   });
   const trolley=makeCityLayer(76,38,({r,line,poly,label})=>{
     r(4,31,67,3,'#4d5957');poly([[2,14],[7,10],[68,10],[74,16],[74,30],[2,30]],'#d2d5c3');r(3,23,70,6,'#638c79');
@@ -258,7 +428,7 @@ const CITY_WRECKS=[
   [112,90,'police'],[263,91,'burning'],[397,91,'van'],[575,90,'police'],
   [729,91,'burning'],[887,90,'van'],[1047,90,'police'],[1178,91,'burning'],
   [1325,90,'van'],[1450,91,'police'],[1577,91,'burning'],[1660,90,'van']
-];
+].map(([x,y,kind])=>[remapOldX(x),y,kind]);
 function drawWrecks(arts,cam){
   for(const [wx,y,kind] of CITY_WRECKS){
     const x=wx-cam;if(x<-80||x>W+20)continue;
