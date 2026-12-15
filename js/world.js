@@ -1,6 +1,8 @@
 // v0.5: original pixel-art scenery inspired by Kryvyi Rih street references.
 // Decorative composite, not a geographical reconstruction. Game coordinates unchanged.
 let cityLayers=null;
+// Three non-interactive, fictional two-color flags in world coordinates.
+const CITY_FLAGS=[525,2095,3505];
 // Ordered districts: [id, HUD name, start, end, original drawing origin].
 const CITY_DISTRICTS=[
   [
@@ -374,6 +376,14 @@ function buildCity(){
     for(let i=0;i<Math.ceil(WORLD_WIDTH/11);i++){let x=i*11+Math.floor(hash(i,4)*6),y=98+Math.floor(hash(i,9)*10);r(x,y,2+Math.floor(hash(i,6)*5),1,['#7c845f','#a2a28a','#b6b29d'][i%3])}
     for(const x of [24,157,288,416,554,695,808,951,1035,1160,1285,1418,1547,1680,1790,1920,2050,2180,2480,2530,2680,2830,2980,3090,3280,3440].map(remapOldX).concat([3780,3930,4100,4260]))lamp(x);
     for(let x=0;x<WORLD_WIDTH;x+=138){line(x,35,x+70,39,'#687d82');line(x+70,39,x+138,35,'#687d82');line(x,41,x+138,43,'#7c8e91')}
+    // Fixed scenery flags; two equal horizontal bands, no gameplay effects.
+    for(const x of CITY_FLAGS){
+      r(x-3,108,8,2,'#777e79');
+      r(x,51,2,57,'#59636a');r(x,51,1,57,'#b4bcb9');
+      r(x-1,49,4,2,'#a8aaa1');
+      r(x+2,52,22,7,'#245fc4');
+      r(x+2,59,22,7,'#f0d044');
+    }
     r(0,110,WORLD_WIDTH,3,'#c2beb0');r(0,113,WORLD_WIDTH,2,'#858a83');
   });
   const road=makeCityLayer(WORLD_WIDTH,180,({r,line,hash})=>{
@@ -512,7 +522,7 @@ function drawBackgroundGroups(cam){
   }
 }
 // Decorative aircraft only; independent of enemies, damage and camera motion.
-const SKY_DRONE_INTERVAL=30, SKY_DRONE_DURATION=4.5;
+const SKY_DRONE_INTERVAL=15, SKY_DRONE_DURATION=4.5;
 let skyDroneClock=0;
 function resetSkyDrone(){skyDroneClock=0;}
 function updateSkyDrone(dt){skyDroneClock+=dt;}
