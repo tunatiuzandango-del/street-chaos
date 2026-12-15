@@ -1,7 +1,12 @@
 // Original fictional epilogue. No real border route or geographic reconstruction.
-const FINALE3_DURATION=38;
-const FINALE3_SCENES=[['ascent',0,6],['sunrise',6,12],['memory',12,17],['future',17,21],['gt3',21,26],['family',26,31],['concert',31,38]];
+const FINALE3_DURATION=43;
+const FINALE3_SCENES=[['ascent',0,6],['sunrise',6,12],['memory',12,17],['future',17,21],['gt3',21,26],['family',26,31],['lawn',31,36],['concert',36,43]];
 const finaleArt={};
+// Approved illustrated family scenes, preloaded with versioned URLs.
+const finaleFamilyImages={family:new Image(),lawn:new Image()};
+finaleFamilyImages.family.src='assets/finale/family.webp?v=0.18.3';
+finaleFamilyImages.lawn.src='assets/finale/lawn.webp?v=0.18.3';
+function f3familyStill(id,t){const im=finaleFamilyImages[id];if(!im.complete||!im.naturalWidth)return false;const zoom=1+.035*endingEase(t/5),w=W*zoom,h=H*zoom;g.drawImage(im,(W-w)/2,(H-h)/2,w,h);return true;}
 function finaleScene(t){return FINALE3_SCENES.find(s=>t<s[2])||FINALE3_SCENES[FINALE3_SCENES.length-1];}
 function f3poly(points,col){g.fillStyle=col;g.beginPath();g.moveTo(...points[0]);for(let i=1;i<points.length;i++)g.lineTo(...points[i]);g.closePath();g.fill();}
 function f3line(x,y,x2,y2,col,width=1){g.strokeStyle=col;g.lineWidth=width;g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.stroke();}
@@ -132,10 +137,15 @@ function f3familyPerson(x,y,child,t){
  rect(-5,-5,13,7,'#716d71');rect(4,0,12,4,'#53545a');rect(14,1,6,3,'#393e43');g.restore();
 }
 function f3family(t){
+ if(f3familyStill('family',t))return;
  g.drawImage(f3familyArt(),0,0);
  const k=Math.floor(t*2)%3;rect(218,89,87,41,['#789eaa','#829e91','#87a6b3'][k]);f3poly([[218,123],[241,101],[264,120],[280,99],[305,124],[305,130],[218,130]],'#526f77');rect(245+Math.round(Math.sin(t)*8),112,8,8,'#d2c8aa');
  introSeated('KLADOVKA',53,143,1,2,5,0,false);f3familyPerson(103,141,false,t);f3familyPerson(141,141,true,t);
  rect(71,153,89,5,'#896f57');rect(76,158,4,9,'#665440');rect(151,158,4,9,'#665440');rect(119,150,14,3,'#dbd1ba');rect(100,149,7,4,'#9b8873');
+}
+function f3lawn(t){
+ if(f3familyStill('lawn',t))return;
+ g.drawImage(f3sunArt(),0,0);f3hero('KLADOVKA',97+t*8,154,1,.9,Math.floor(t*8)%4);f3familyPerson(135+t*8,153,true,t);f3familyPerson(165+t*8,153,false,t);
 }
 function f3concertArt(){
  return f3cache('concert',({r,poly,line,hash})=>{
@@ -160,11 +170,11 @@ function f3concert(t){
 }
 function drawFinale3(){
  const t=ending.t,[id,start,end]=finaleScene(t),local=t-start;
- if(id==='ascent')f3ascent(local);else if(id==='sunrise')f3sun(local,false);else if(id==='memory')f3dark(local);else if(id==='future')f3sun(local,true);else if(id==='gt3')f3gt3(local);else if(id==='family')f3family(local);else f3concert(local);
- rect(0,0,W,12,'#1b2028');rect(0,168,W,12,'#1b2028');
+ if(id==='ascent')f3ascent(local);else if(id==='sunrise')f3sun(local,false);else if(id==='memory')f3dark(local);else if(id==='future')f3sun(local,true);else if(id==='gt3')f3gt3(local);else if(id==='family')f3family(local);else if(id==='lawn')f3lawn(local);else f3concert(local);
+ if(id!=='family'&&id!=='lawn'){rect(0,0,W,12,'#1b2028');rect(0,168,W,12,'#1b2028');
  const caption={ascent:'ВЕРШИНА',sunrise:'РУМУНИЯ',memory:'ВЗГЛЯД НАЗАД',future:'ВПЕРЁД',gt3:'BONDAR',family:'KLADOVKA',concert:'PASHA'}[id];
- text(caption,160,176,'#f0e2c6',7,'center');
- let fade=0;if(t<.55)fade=1-t/.55;if(id==='future'&&local>3.1)fade=(local-3.1)/.9;if(id==='gt3'&&local<.45)fade=1-local/.45;if(t>36)fade=(t-36)/2;
+ text(caption,160,176,'#f0e2c6',7,'center');}
+ let fade=0;if(t<.55)fade=1-t/.55;if(id==='future'&&local>3.1)fade=(local-3.1)/.9;if(id==='gt3'&&local<.45)fade=1-local/.45;if((id==='family'||id==='lawn')&&local<.45)fade=1-local/.45;if(id==='family'&&local>4.55)fade=(local-4.55)/.45;if(t>FINALE3_DURATION-2)fade=(t-(FINALE3_DURATION-2))/2;
  if(fade>0){g.save();g.globalAlpha=clamp(fade,0,1);rect(0,0,W,H,'#10131b');g.restore();}
  if(ending.paused){rect(89,69,142,35,'#252236');text('PAUSED',160,90,'#ffcf7c',15,'center');}
 }
