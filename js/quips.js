@@ -155,12 +155,15 @@ const ENEMY_QUIPS=[
   "За міндіча",
   "Ухилянт"
 ];
+const FOREST_ENEMY_QUIPS=["Ухилянт","Хапай його","Куди тікаеш","Залишатися у концтаборі","Він тікае","Ухилянт нам не побратим"];
+function enemyQuipPool(){return stage===3?FOREST_ENEMY_QUIPS:ENEMY_QUIPS;}
 const ENEMY_QUIP_DURATION=2.5;
 let enemyQuips=[];
 function resetEnemyQuips(){enemyQuips=[];}
 function beginEnemyQuip(v){
   if(v.groupQuip)return;
-  v.groupQuip={text:ENEMY_QUIPS[Math.floor(Math.random()*ENEMY_QUIPS.length)],remaining:ENEMY_QUIP_DURATION};
+  const pool=enemyQuipPool();
+  v.groupQuip={text:pool[Math.floor(Math.random()*pool.length)],remaining:ENEMY_QUIP_DURATION};
   enemyQuips.push(v);
 }
 function updateEnemyQuips(dt){
@@ -243,6 +246,7 @@ const BOSS_QUIP='25 тисяч євро за відстрочку';
 function triggerBossQuip(e){
   if(!e.boss||e.hp<=0||e.hp>e.max*.5||e.midFightSpoken)return;
   e.midFightSpoken=true;e.midFightRemaining=QUIP_DURATION;
+  e.midFightText=stage===3?FOREST_ENEMY_QUIPS[Math.floor(Math.random()*FOREST_ENEMY_QUIPS.length)]:BOSS_QUIP;
 }
 function updateBossQuip(dt){
   for(const e of foes)if(e.midFightRemaining>0)e.midFightRemaining=e.hp>0?Math.max(0,e.midFightRemaining-dt):0;
@@ -253,7 +257,7 @@ function drawBossQuip(){
   const center=e.x-camera;
   g.save();g.font=`${QUIP_FONT_SIZE}px Arial, sans-serif`;g.textAlign='center';g.fillStyle='#000000';
   const rows=[];let row='';
-  for(const word of BOSS_QUIP.split(' ')){
+  for(const word of (e.midFightText||BOSS_QUIP).split(' ')){
     const next=row?row+' '+word:word;
     if(row&&g.measureText(next).width>170){rows.push(row);row=word;}else row=next;
   }
