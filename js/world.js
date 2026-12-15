@@ -84,7 +84,7 @@ const CITY_DISTRICTS=[
   ]
 ];
 const districtOffset=id=>{const d=CITY_DISTRICTS.find(d=>d[0]===id);return d[2]-d[4]};
-function cityDistrict(x){return (CITY_DISTRICTS.find(d=>x<d[3])||CITY_DISTRICTS[CITY_DISTRICTS.length-1])[1]}
+function cityDistrict(x){const districts=stage===2?LVIV_DISTRICTS:CITY_DISTRICTS;return (districts.find(d=>x<d[3])||districts[districts.length-1])[1]}
 // Translate old world positions with their original district, not with the new index.
 const LEGACY_DISTRICTS=[[0,245,'housing'],[245,465,'market'],[465,720,'bus'],[720,1050,'quarter95'],[1050,1390,'industrial'],[1390,1750,'outskirts'],[1750,2160,'avenue'],[2160,2510,'theatre'],[2510,2940,'park'],[2940,3500,'clock']];
 function remapOldX(x){const d=LEGACY_DISTRICTS.find(d=>x>=d[0]&&x<d[1]);return d?x+districtOffset(d[2]):x;}
@@ -440,7 +440,7 @@ const CITY_WRECKS=[
   [1325,90,'van'],[1450,91,'police'],[1577,91,'burning'],[1660,90,'van']
 ].map(([x,y,kind])=>[remapOldX(x),y,kind]);
 function drawWrecks(arts,cam){
-  for(const [wx,y,kind] of CITY_WRECKS){
+  for(const [wx,y,kind] of stageWrecks()){
     const x=wx-cam;if(x<-80||x>W+20)continue;
     if(kind==='burning'){
       // Deterministic rising puffs and embers, no accumulating particles.
@@ -504,8 +504,9 @@ function drawBackgroundPerson(x,y,dir,outfit,phase,mode){
 }
 function drawBackgroundGroups(cam){
   if(state==='menu')return;
-  for(let i=0;i<CITY_WRECKS.length;i++){
-    const [wx,wy,kind]=CITY_WRECKS[i];
+  const wrecks=stageWrecks();
+  for(let i=0;i<wrecks.length;i++){
+    const [wx,wy,kind]=wrecks[i];
     if(kind==='burning'||wx<cam-160||wx>cam+W+160)continue;
     const width=kind==='van'?63:55,roof=kind==='van'?23:20;
     const period=8.7+(i%3)*.65;
@@ -545,8 +546,7 @@ function drawSkyDrone(){
   g.restore();
 }
 function background(){
-  if(!cityLayers)cityLayers=buildCity();
-  const l=cityLayers,cam=Math.round(camera);
+  const l=stageCity(),cam=Math.round(camera);
   g.drawImage(l.sky,0,0);
   g.drawImage(l.far,-Math.round(cam*.55),0);
   g.drawImage(l.street,-cam,0);
