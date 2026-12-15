@@ -152,7 +152,8 @@ const ENEMY_QUIPS=[
   "Маєте бронювання?",
   "Хапай його",
   "Ось він",
-  "За міндіча"
+  "За міндіча",
+  "Ухилянт"
 ];
 const ENEMY_QUIP_DURATION=2.5;
 let enemyQuips=[];
@@ -199,7 +200,8 @@ const CIVILIAN_QUIPS=[
   "До останнього українця",
   "Зеленський наш президент",
   "Чому не донатиш",
-  "Армія мова віра"
+  "Армія мова віра",
+  "Ухилянт"
 ];
 let civilianQuip=null;
 function resetCivilianQuip(){civilianQuip=null;}
