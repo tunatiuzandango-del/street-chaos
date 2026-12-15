@@ -1,4 +1,4 @@
-function start(name){ending=null;arrival=null;parkedVehicles=[];resetMilitaryMasks();hero={name,x:45,y:148,dir:1,hp:100,energy:40,atk:0,kind:'',jump:0,hit:0,walk:0,move:false,inv:0,hitDone:false,combo:0,comboNext:0,comboWindow:0,queuedAttack:false,attackLength:.27};foes=[];particles=[];drops=[];wave=0;camera=0;score=0;nextWave=0;gate=0;state='play';keys.clear();document.querySelectorAll('[data-key]').forEach(b=>b.classList.remove('on'));spawn();beep(330,.12)}
+function start(name){intro=null;ending=null;arrival=null;parkedVehicles=[];resetMilitaryMasks();hero={name,x:45,y:148,dir:1,hp:100,energy:40,atk:0,kind:'',jump:0,hit:0,walk:0,move:false,inv:0,hitDone:false,combo:0,comboNext:0,comboWindow:0,queuedAttack:false,attackLength:.27};foes=[];particles=[];drops=[];wave=0;camera=0;score=0;nextWave=0;gate=0;state='play';keys.clear();document.querySelectorAll('[data-key]').forEach(b=>b.classList.remove('on'));spawn();beep(330,.12)}
 const heroBodyMetrics={};
 function measureHeroBody(name,im){
   if(heroBodyMetrics[name])return heroBodyMetrics[name];
