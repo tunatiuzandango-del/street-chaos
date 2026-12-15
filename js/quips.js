@@ -187,3 +187,43 @@ function drawEnemyQuips(){
     g.restore();
   }
 }
+
+// The solo pedestrian's shout is independent of all group and hero dialogue.
+const CIVILIAN_QUIPS=[
+  "Чому не на фронті",
+  "Чому не державною",
+  "МОВАААА",
+  "Кордони 91 го",
+  "Чому не в окопі",
+  "До останнього українця",
+  "Зеленський наш президент",
+  "Чому не донатиш",
+  "Армія мова віра"
+];
+let civilianQuip=null;
+function resetCivilianQuip(){civilianQuip=null;}
+function beginCivilianQuip(person){
+  civilianQuip={person,text:CIVILIAN_QUIPS[Math.floor(Math.random()*CIVILIAN_QUIPS.length)],remaining:ENEMY_QUIP_DURATION};
+}
+function updateCivilianQuip(dt){
+  if(!civilianQuip)return;
+  civilianQuip.remaining-=dt;
+  if(civilianQuip.remaining<=0||civilianQuip.person.hp<=0)civilianQuip=null;
+}
+function drawCivilianQuip(){
+  if(!civilianQuip||civilianQuip.person.hp<=0)return;
+  const p=civilianQuip.person,center=p.x-camera;
+  g.save();g.font='bold 9px monospace';g.textAlign='center';g.fillStyle='#000000';
+  const rows=[];let row='';
+  for(const word of civilianQuip.text.split(' ')){
+    const next=row?row+' '+word:word;
+    if(row&&g.measureText(next).width>170){rows.push(row);row=word;}else row=next;
+  }
+  if(row)rows.push(row);
+  const width=Math.max(...rows.map(s=>g.measureText(s).width),0);
+  if(center+width/2>=0&&center-width/2<=W){
+    const x=clamp(center,4+width/2,W-4-width/2),y=Math.max(34,p.y-HERO_BODY_HEIGHT-15-(rows.length-1)*10);
+    for(let i=0;i<rows.length;i++)g.fillText(rows[i],Math.round(x),Math.round(y+i*10));
+  }
+  g.restore();
+}

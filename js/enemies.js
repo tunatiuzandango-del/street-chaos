@@ -15,9 +15,21 @@ function createArrivalEnemy(i,x,y){
   return {x,y:streetY(y),hp,max:hp,dir:-1,cd:.65+i*.24,hit:0,atk:0,boss,heavy,police,femalePolice,blackClothes,masked:blackClothes||(!police&&!boss&&!!militaryMaskDeck[militaryMaskIndex++]),variant:i,dead:0,walk:0,arriving:true};
 }
 
-function updateEnemies(dt,p){for(const e of foes){if(e.hp<=0){e.dead-=dt;continue}if(e.arriving)continue;e.cd-=dt;e.hit-=dt;e.atk-=dt;if(e.hit>0)continue;let ex=p.x-e.x,ey=p.y-e.y;e.dir=ex>=0?1:-1;if(Math.abs(ex)>23||Math.abs(ey)>11){let speed=e.boss?24:36;e.x+=Math.sign(ex)*Math.min(Math.abs(ex),speed*dt);e.y=streetY(e.y+Math.sign(ey)*Math.min(Math.abs(ey),speed*.7*dt));e.walk+=dt*9}else if(e.cd<=0){e.atk=.23;e.cd=e.boss?.9:1.35;if(p.inv<=0&&p.jump<=0){p.hp=Math.max(0,p.hp-(e.boss?13:6));p.hit=.19;p.inv=.85;burst(p.x,p.y-25,'#f66c64');beep(55,.12);if(!p.hp)state='lose'}}}for(let i=0;i<foes.length;i++)for(let j=i+1;j<foes.length;j++){let a=foes[i],b=foes[j];if(a.hp<=0||b.hp<=0||a.arriving||b.arriving)continue;let dx=b.x-a.x,dy=b.y-a.y;if(Math.abs(dx)<15&&Math.abs(dy)<10){let d=(10-Math.abs(dy))*.15,sign=dy>=0?1:-1;a.y=streetY(a.y-d*sign);b.y=streetY(b.y+d*sign)}}foes=foes.filter(e=>e.hp>0||e.dead>0);}
-function enemySheetName(e){return e.boss?'BOSS':e.blackClothes?'BLACK_CLOTHES':e.police?(e.femalePolice?'POLICE_FEMALE':'POLICE'):e.heavy?'ELITE':e.variant===2?'COMMANDO':'SOLDIER'}
+// One fictional pedestrian encounter between waves 1 and 2, separate from vehicle groups.
+const CIVILIAN_HP=(34+4)/2, CIVILIAN_DAMAGE=6/2;
+let civilianEncounterSpawned=false;
+function resetCivilianEncounter(){civilianEncounterSpawned=false;}
+function spawnCivilianEncounter(){
+  if(civilianEncounterSpawned||wave!==1||arrival||foes.length)return false;
+  civilianEncounterSpawned=true;
+  const hp=CIVILIAN_HP;
+  const person={civilian:true,x:clamp(hero.x+155,0,WORLD_WIDTH-22),y:STREET_TOP_Y,hp,max:hp,dir:-1,cd:.65,hit:0,atk:0,boss:false,heavy:false,police:false,femalePolice:false,blackClothes:false,masked:false,variant:0,dead:0,walk:0,arriving:false};
+  foes.push(person);beginCivilianQuip(person);return true;
+}
+function updateEnemies(dt,p){for(const e of foes){if(e.hp<=0){e.dead-=dt;continue}if(e.arriving)continue;e.cd-=dt;e.hit-=dt;e.atk-=dt;if(e.hit>0)continue;let ex=p.x-e.x,ey=p.y-e.y;e.dir=ex>=0?1:-1;if(Math.abs(ex)>23||Math.abs(ey)>11){let speed=e.boss?24:36;e.x+=Math.sign(ex)*Math.min(Math.abs(ex),speed*dt);e.y=streetY(e.y+Math.sign(ey)*Math.min(Math.abs(ey),speed*.7*dt));e.walk+=dt*9}else if(e.cd<=0){e.atk=.23;e.cd=e.boss?.9:1.35;if(p.inv<=0&&p.jump<=0){p.hp=Math.max(0,p.hp-(e.civilian?CIVILIAN_DAMAGE:e.boss?13:6));p.hit=.19;p.inv=.85;burst(p.x,p.y-25,'#f66c64');beep(55,.12);if(!p.hp)state='lose'}}}for(let i=0;i<foes.length;i++)for(let j=i+1;j<foes.length;j++){let a=foes[i],b=foes[j];if(a.hp<=0||b.hp<=0||a.arriving||b.arriving)continue;let dx=b.x-a.x,dy=b.y-a.y;if(Math.abs(dx)<15&&Math.abs(dy)<10){let d=(10-Math.abs(dy))*.15,sign=dy>=0?1:-1;a.y=streetY(a.y-d*sign);b.y=streetY(b.y+d*sign)}}foes=foes.filter(e=>e.hp>0||e.dead>0);}
+function enemySheetName(e){return e.civilian?'CIVILIAN':e.boss?'BOSS':e.blackClothes?'BLACK_CLOTHES':e.police?(e.femalePolice?'POLICE_FEMALE':'POLICE'):e.heavy?'ELITE':e.variant===2?'COMMANDO':'SOLDIER'}
 function enemyFrame(e){
+  if(e.civilian){if(e.hp<=0)return 7;if(e.hit>0)return 6;if(e.atk>0)return Math.floor(clock*14)%2?3:4;const moving=hero&&(Math.abs(hero.x-e.x)>23||Math.abs(hero.y-e.y)>11);return moving?(Math.floor(e.walk)%2?1:2):(Math.floor(clock*7)%2?0:5);}
   if(e.hp<=0||e.hit>0)return 6;
   if(e.atk>0)return e.police?4:(e.boss||e.heavy?4:3);
   let moving=hero&&(Math.abs(hero.x-e.x)>23||Math.abs(hero.y-e.y)>11);
@@ -26,7 +38,7 @@ function enemyFrame(e){
 }
 // Match the visible standing height of both heroes (50 px), not the 64 px tile.
 const HERO_BODY_HEIGHT=50;
-const ENEMY_BODY_BOUNDS={BOSS:{height:56,bottom:60},BLACK_CLOTHES:{height:59,bottom:61},POLICE:{height:59,bottom:61},POLICE_FEMALE:{height:59,bottom:61},SOLDIER:{height:57,bottom:60},ELITE:{height:58,bottom:61},COMMANDO:{height:56,bottom:60}};
+const ENEMY_BODY_BOUNDS={CIVILIAN:{height:60,bottom:59},BOSS:{height:56,bottom:60},BLACK_CLOTHES:{height:59,bottom:61},POLICE:{height:59,bottom:61},POLICE_FEMALE:{height:59,bottom:61},SOLDIER:{height:57,bottom:60},ELITE:{height:58,bottom:61},COMMANDO:{height:56,bottom:60}};
 // Face-covering patches in original 64px cells: preserve every pixel outside the lower face.
 const MASK_FACE_REGIONS={
  SOLDIER:[[31,14,39,18],[31,14,39,18],[32,15,41,19],[27,13,35,17],[24,13,32,17],[30,12,39,16],[20,10,29,15],[29,13,37,18]],
@@ -136,7 +148,7 @@ function sheetSprite(name,frame,x,y,dir,scale=1,alpha=1,step=-1,masked=false){
   g.globalAlpha=alpha;
   g.translate(Math.round(x),Math.round(y));
   g.scale(dir*(name==='POLICE_FEMALE'?.87:1),name==='POLICE_FEMALE'?.94:1);
-  const walking=step<0||name==='BOSS'?null:walkSprite(im,sx,sy,sw,sh,step);
+  const walking=step<0||name==='BOSS'||name==='CIVILIAN'?null:walkSprite(im,sx,sy,sw,sh,step);
   const art=name==='POLICE_FEMALE'?femalePoliceFrame(idx,im,sx,sy,sw,sh,walking,step):name==='BLACK_CLOTHES'?blackClothesFrame(idx,im,sx,sy,sw,sh,walking,step):masked?maskedEnemyFrame(name,idx,im,sx,sy,sw,sh,walking,step)||walking:walking;
   if(art)g.drawImage(art,-Math.round(dw/2),-anchorY,dw,dh);
   else g.drawImage(im,sx,sy,sw,sh,-Math.round(dw/2),-anchorY,dw,dh);
