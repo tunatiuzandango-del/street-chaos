@@ -192,6 +192,17 @@ function buildCity(){
     r(413,82,5,17,'#e1d7bd');r(453,82,5,17,'#ded4b9');r(418,84,35,15,'#465c53');
     label('ЮВІЛЕЙНИЙ',435,77,6,'#5e6658');label('РИНОК',435,88,5,'#e9d9b8');
     r(423,92,8,6,'#c18a4e');r(442,91,7,7,'#6a9290');
+    // Large electronics market immediately to the right of the Jubilee entrance.
+    // Keep the existing market sign, flags and road geometry intact.
+    r(462,59,88,40,'#c9c9ba');r(461,57,89,3,'#64736d');
+    r(465,60,83,17,'#75bd39');r(465,60,83,2,'#a1d65c');r(465,75,83,2,'#478a2e');
+    r(512,63,35,11,'#71b938');label('COMFY',529,72,10,'#f7ffe6');
+    r(466,79,80,18,'#435e65');r(468,81,76,14,'#7697a0');
+    for(let xx=468;xx<545;xx+=13){r(xx,79,2,18,'#c8cec1');line(xx+3,82,xx+9,85,'#acc2c3');}
+    // Display windows with TVs and appliances, recessed central doors.
+    for(const xx of [471,485,528]){r(xx,86,9,6,'#39494d');r(xx+1,87,7,4,'#a2b8b8');r(xx+4,92,2,2,'#d8ded1');}
+    r(508,80,15,19,'#c3c9b9');r(510,82,5,16,'#3e5a60');r(517,82,4,16,'#3e5a60');r(514,90,1,3,'#eee0a8');r(517,90,1,3,'#eee0a8');
+    r(462,98,88,2,'#929b91');r(465,100,82,2,'#b9beb0');
     tree(399,98,47,20,true);tree(492,99,52,12,true);
     van(335,108,'#c2b8a6','car');van(449,108,'#e2c9a1');van(492,108,'#caa547','bus');
     }
