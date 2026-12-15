@@ -5,8 +5,7 @@ const endingNames=['BONDAR','PASHA','KLADOVKA'];
 const endingEase=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 function beginEnding(){
   if(state!=='play'||wave!==WAVE_COUNT||arrival||foes.length)return;
-  if(stage===3){state='win';keys.clear();stopCombatBeat();beep(540,.3);return;}
-  ending={t:0,paused:false,departed:false,boarded:0,forestEntered:0};
+  ending={t:0,paused:false,departed:false,boarded:0,forestEntered:0,type:stage===3?'finale3':'journey'};
   keys.clear();hero.atk=0;hero.jump=0;hero.hit=0;hero.queuedAttack=false;shake=0;
   document.querySelectorAll('[data-key]').forEach(b=>b.classList.remove('on'));
   state='ending';stopCombatBeat();beep(440,.18,'triangle');
@@ -22,6 +21,7 @@ function endingPose(i,t){
 }
 function updateEnding(dt){
   if(!ending||ending.paused)return;
+  if(ending.type==='finale3'){ending.t=Math.min(FINALE3_DURATION,ending.t+dt);updateFinaleMusic(ending.t);if(ending.t>=FINALE3_DURATION){stopFinaleMusic();state='win';keys.clear();}return;}
   ending.t=Math.min(ENDING_DURATION,ending.t+dt);
   if(stage===2){
     ending.forestEntered=endingNames.filter((_,i)=>forestEndingPose(i,ending.t).entered).length;
@@ -70,6 +70,7 @@ function endingTrain(x,doorOpen,t){
   for(const wx of [273,286,325,338]){r(wx-4,119,9,8,'#293039');r(wx-2,121,5,4,'#6d7a7b');}
 }
 function drawEnding(){
+  if(ending.type==='finale3'){drawFinale3();return;}
   if(stage===2){drawForestEnding();return;}
   const t=ending.t, departure=Math.max(0,t-ENDING_DEPARTURE);
   const l=stageCity();
