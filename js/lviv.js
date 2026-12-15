@@ -13,7 +13,7 @@ const LVIV_DISTRICTS=[
  ['industrial','ПОДЗАМЧЕ',3300,3730],
  ['terminal','ВОКЗАЛ ПОДЗАМЧЕ',3730,4330]
 ];
-const LVIV_FLAGS=[210,1590,2790];
+const LVIV_FLAGS=[210,720,1180,1590,2140,2470,2790,3650];
 const LVIV_WRECKS=[[320,90,'police'],[470,91,'burning'],[660,91,'van'],[850,90,'police'],[1080,91,'burning'],[1240,90,'van'],[1450,90,'police'],[1810,91,'burning'],[2010,90,'van'],[2320,91,'police'],[3100,91,'burning'],[3480,90,'van']];
 let lvivLayers=null,lvivCabin=null;
 function stageCity(){
