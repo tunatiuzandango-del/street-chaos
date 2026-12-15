@@ -202,6 +202,7 @@ const CIVILIAN_QUIPS=[
 ];
 let civilianQuip=null;
 function resetCivilianQuip(){civilianQuip=null;}
+function civilianDefeated(){civilianQuip=null;waveQuip={wave,text:'Ебанутая',remaining:QUIP_DURATION};}
 function beginCivilianQuip(person){
   civilianQuip={person,text:CIVILIAN_QUIPS[Math.floor(Math.random()*CIVILIAN_QUIPS.length)],remaining:ENEMY_QUIP_DURATION};
 }
