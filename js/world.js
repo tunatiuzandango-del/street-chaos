@@ -522,7 +522,7 @@ function drawBackgroundGroups(cam){
   }
 }
 // Decorative aircraft only; independent of enemies, damage and camera motion.
-const SKY_DRONE_INTERVAL=15, SKY_DRONE_DURATION=4.5;
+const SKY_DRONE_INTERVAL=15, SKY_DRONE_DURATION=4.5, SKY_DRONE_SCALE=1.3;
 let skyDroneClock=0;
 function resetSkyDrone(){skyDroneClock=0;}
 function updateSkyDrone(dt){skyDroneClock+=dt;}
@@ -537,10 +537,11 @@ function skyDronePose(){
 function drawSkyDrone(){
   const p=skyDronePose();if(!p)return;
   g.save();g.translate(Math.round(p.x),p.y);g.scale(p.dir,1);
-  // Small distant generic flying silhouette, no combat behavior.
-  rect(-12,-1,23,2,'#46505a');rect(-5,-3,12,4,'#59636a');
-  rect(-2,-4,7,2,'#899096');rect(7,-2,5,2,'#454d55');
-  rect(-12,-3,3,4,'#46505a');rect(-8,1,14,1,'#343f49');
+  // Integer pixel edges at the slightly larger scale; no combat behavior.
+  const r=(x,y,w,h,col)=>{const s=SKY_DRONE_SCALE,a=Math.round(x*s),b=Math.round(y*s);rect(a,b,Math.round((x+w)*s)-a,Math.round((y+h)*s)-b,col);};
+  r(-12,-1,23,2,'#46505a');r(-5,-3,12,4,'#59636a');
+  r(-2,-4,7,2,'#899096');r(7,-2,5,2,'#454d55');
+  r(-12,-3,3,4,'#46505a');r(-8,1,14,1,'#343f49');
   g.restore();
 }
 function background(){
