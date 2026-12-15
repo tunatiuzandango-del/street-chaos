@@ -1,7 +1,7 @@
 // Assign the closest integer to 70% over the whole stage (unmasked final boss is exempt).
 let militaryMaskDeck=[],militaryMaskIndex=0,policeSpawnIndex=0,femalePoliceSlot=0;
 function resetMilitaryMasks(){
-  const total=WAVE_COUNT*ENEMIES_PER_VAN-BLACK_CLOTHES_WAVES.length-1,masked=Math.round(total*MILITARY_MASK_RATIO);
+  const total=stage===3?Array.from({length:WAVE_COUNT},(_,i)=>forestWaveSize(i+1)).reduce((a,b)=>a+b,0)-1:WAVE_COUNT*ENEMIES_PER_VAN-BLACK_CLOTHES_WAVES.length-1,masked=Math.round(total*MILITARY_MASK_RATIO);
   militaryMaskDeck=Array.from({length:total},(_,i)=>i<masked);
   for(let i=total-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[militaryMaskDeck[i],militaryMaskDeck[j]]=[militaryMaskDeck[j],militaryMaskDeck[i]];}
   militaryMaskIndex=0;
@@ -19,8 +19,8 @@ function createArrivalEnemy(i,x,y){
 const CIVILIAN_HP=57, CIVILIAN_DAMAGE=6/2;
 const CIVILIAN_ENCOUNTER_WAVES=[1,5], LVIV_CIVILIAN_ENCOUNTER_WAVES=[1,4,7], CIVILIAN_ENTRY_DELAY=1.5, LVIV_CIVILIAN_ENTRY_DELAY=1.5;
 function civilianEntryDelay(){return stage===2?LVIV_CIVILIAN_ENTRY_DELAY:CIVILIAN_ENTRY_DELAY;}
-function civilianEncounterWaves(){return stage===2?LVIV_CIVILIAN_ENCOUNTER_WAVES:CIVILIAN_ENCOUNTER_WAVES;}
-function civilianEncounterSize(){return stage===2?2:1;}
+function civilianEncounterWaves(){return stage===3?[]:stage===2?LVIV_CIVILIAN_ENCOUNTER_WAVES:CIVILIAN_ENCOUNTER_WAVES;}
+function civilianEncounterSize(){return stage===3?0:stage===2?2:1;}
 const civilianEncounterSpawned=new Set();
 let civilianEncounterDelay=0;
 function resetCivilianEncounter(){civilianEncounterSpawned.clear();civilianEncounterDelay=0;}
@@ -207,9 +207,11 @@ function sheetSprite(name,frame,x,y,dir,scale=1,alpha=1,step=-1,masked=false){
 function guard(e){
   const x=e.x-camera,y=e.y,name=enemySheetName(e),scale=(e.boss?BOSS_BODY_HEIGHT:HERO_BODY_HEIGHT)/ENEMY_BODY_BOUNDS[name].height,alpha=e.hp>0?1:Math.max(0,e.dead/.45);
   rect(x-12,y,24,3,'#2e293c');
-  const frame=enemyFrame(e);
-  sheetSprite(name,frame,x,y,e.dir,scale,alpha,frame===1||frame===2?(e.civilian?civilianGaitPhase(e.walk):gaitPhase(e.walk)):-1,e.masked);
-  if(e.hp>0){
+  const frame=enemyFrame(e),emerging=stage===3&&e.arriving&&e.bushReveal!==undefined;
+  if(emerging){g.save();g.beginPath();g.rect(x-45,y-90,90,90*clamp(e.bushReveal+.2,0,1));g.clip();}
+  sheetSprite(name,frame,x,y-(emerging?e.bushJump:0),e.dir,scale,alpha,frame===1||frame===2?(e.civilian?civilianGaitPhase(e.walk):gaitPhase(e.walk)):-1,e.masked);
+  if(emerging)g.restore();
+  if(e.hp>0&&!emerging){
     const barY=y-(e.boss?BOSS_BODY_HEIGHT+6:55),barW=e.boss?38:22;
     rect(x-barW/2,barY,barW,3,'#22202e');
     rect(x-barW/2,barY,barW*e.hp/e.max,3,e.police?'#80b6ff':e.boss?'#f19c6e':'#b6c479');
