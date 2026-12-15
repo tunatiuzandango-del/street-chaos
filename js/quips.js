@@ -112,7 +112,7 @@ function resetWaveQuips(){waveQuip=null;quipLastWave=0;quipDeck=WAVE_QUIPS.slice
 function updateWaveQuip(dt){
   if(waveQuip){waveQuip.remaining=Math.max(0,waveQuip.remaining-dt);if(waveQuip.remaining<=0)waveQuip=null;}
   if(wave<1||quipLastWave===wave||arrival||foes.some(e=>e.hp>0))return;
-  if(CIVILIAN_ENCOUNTER_WAVES.includes(wave)){quipLastWave=wave;return;}
+  if(civilianEncounterWaves().includes(wave)){quipLastWave=wave;return;}
   if(!quipDeck.length)quipDeck=WAVE_QUIPS.slice();
   const index=Math.floor(Math.random()*quipDeck.length);
   waveQuip={wave,text:quipDeck.splice(index,1)[0],remaining:QUIP_DURATION};
@@ -190,7 +190,7 @@ function drawEnemyQuips(){
   }
 }
 
-// The solo pedestrian's shout is independent of all group and hero dialogue.
+// Each encounter opponent has a separate shout, independent of other dialogue.
 const CIVILIAN_QUIPS=[
   "Чому не на фронті",
   "Чому не державною",
@@ -203,19 +203,24 @@ const CIVILIAN_QUIPS=[
   "Армія мова віра",
   "Ухилянт"
 ];
-let civilianQuip=null;
-function resetCivilianQuip(){civilianQuip=null;}
-function civilianDefeated(){civilianQuip=null;waveQuip={wave,text:'Ебанутая',remaining:QUIP_DURATION};}
+let civilianQuips=[];
+function resetCivilianQuip(){civilianQuips=[];}
+function civilianDefeated(person){
+  civilianQuips=civilianQuips.filter(q=>q.person!==person);
+  if(foes.some(e=>e.civilian&&e.hp>0))return;
+  waveQuip={wave,text:stage===2?'Ебанутые':'Ебанутая',remaining:QUIP_DURATION};
+}
 function beginCivilianQuip(person){
-  civilianQuip={person,text:CIVILIAN_QUIPS[Math.floor(Math.random()*CIVILIAN_QUIPS.length)],remaining:ENEMY_QUIP_DURATION};
+  const pool=CIVILIAN_QUIPS.filter(t=>!civilianQuips.some(q=>q.text===t));
+  civilianQuips.push({person,text:pool[Math.floor(Math.random()*pool.length)],remaining:ENEMY_QUIP_DURATION,lane:civilianQuips.length});
 }
 function updateCivilianQuip(dt){
-  if(!civilianQuip)return;
-  civilianQuip.remaining-=dt;
-  if(civilianQuip.remaining<=0||civilianQuip.person.hp<=0)civilianQuip=null;
+  for(const q of civilianQuips)q.remaining-=dt;
+  civilianQuips=civilianQuips.filter(q=>q.remaining>0&&q.person.hp>0);
 }
 function drawCivilianQuip(){
-  if(!civilianQuip||civilianQuip.person.hp<=0)return;
+  for(const civilianQuip of civilianQuips){
+  if(civilianQuip.person.hp<=0)continue;
   const p=civilianQuip.person,center=p.x-camera;
   g.save();g.font=`${QUIP_FONT_SIZE}px Arial, sans-serif`;g.textAlign='center';g.fillStyle='#000000';
   const rows=[];let row='';
@@ -226,10 +231,11 @@ function drawCivilianQuip(){
   if(row)rows.push(row);
   const width=Math.max(...rows.map(s=>g.measureText(s).width),0);
   if(center+width/2>=0&&center-width/2<=W){
-    const x=clamp(center,4+width/2,W-4-width/2),y=Math.max(34,p.y-HERO_BODY_HEIGHT-15-(rows.length-1)*(QUIP_FONT_SIZE+1));
+    const x=clamp(center,4+width/2,W-4-width/2),y=Math.max(34,p.y-HERO_BODY_HEIGHT-15-(rows.length-1)*(QUIP_FONT_SIZE+1)+(stage===2?civilianQuip.lane*10:0));
     for(let i=0;i<rows.length;i++)g.fillText(rows[i],Math.round(x),Math.round(y+i*(QUIP_FONT_SIZE+1)));
   }
   g.restore();
+  }
 }
 
 // Mid-fight dialogue for the fictional final boss, once per encounter.
