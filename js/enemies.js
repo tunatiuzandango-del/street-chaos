@@ -16,7 +16,7 @@ function createArrivalEnemy(i,x,y){
 }
 
 // Two separate fictional encounters after waves 1 and 5.
-const CIVILIAN_HP=(34+4)/2, CIVILIAN_DAMAGE=6/2;
+const CIVILIAN_HP=57, CIVILIAN_DAMAGE=6/2;
 const CIVILIAN_ENCOUNTER_WAVES=[1,5], CIVILIAN_ENTRY_DELAY=.5;
 const civilianEncounterSpawned=new Set();
 let civilianEncounterDelay=0;
