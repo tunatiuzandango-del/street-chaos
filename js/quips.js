@@ -1,0 +1,136 @@
+// Wave-clear quips. First eight are brief movie catchphrase translations/adaptations;
+// the remaining 92 are original action-movie-style lines.
+// References: https://www.afi.com/afis-100-years-100-movie-quotes/
+// https://nofilmschool.com/100-best-action-movie-one-liners
+// https://www.watchmojo.com/suggest/Top%2B10%2BSchwarzenegger%2BOne-Liners
+// https://www.imdb.com/title/tt0113492/quotes/
+const WAVE_QUIPS=[
+  "Аста ла виста, бэйби!",
+  "Я вернусь.",
+  "Йо-хо-хо, ублюдки!",
+  "Это Спарта!",
+  "Я — закон!",
+  "Вы уволены!",
+  "Я соврал.",
+  "Считайте это разводом!",
+  "Получили, ублюдки!",
+  "Ну что, допрыгались?",
+  "Отдыхайте, придурки!",
+  "Это было разминкой.",
+  "Кто тут следующий?",
+  "Какой позор.",
+  "Не ваш сегодня день.",
+  "Слабаки, мать вашу!",
+  "Дело сделано.",
+  "Ну и клоуны.",
+  "Я даже не вспотел.",
+  "А я только разогрелся.",
+  "Всё, концерт окончен.",
+  "Плохая была идея, парни.",
+  "Что, уже всё?",
+  "Занавес, господа!",
+  "Неплохая разминка.",
+  "Приятно было познакомиться.",
+  "Вот и поговорили.",
+  "Салют и до свидания!",
+  "Думали, я шучу?",
+  "Не получилось, да?",
+  "И это всё, на что вы способны?",
+  "Вот это я понимаю зарядка!",
+  "Скучно, черт возьми.",
+  "У кого-нибудь есть план получше?",
+  "Счёт не в вашу пользу.",
+  "Хороший был вечер.",
+  "Отлично повеселились.",
+  "Пора двигаться дальше.",
+  "Никаких автографов.",
+  "Билет в цирк не нужен.",
+  "Можете не аплодировать.",
+  "Публика сегодня слабовата.",
+  "Шоу окончено.",
+  "Хорошая попытка. Почти.",
+  "Куда делась ваша уверенность?",
+  "Кто выключил музыку?",
+  "Пять минут моей жизни.",
+  "Мне бы теперь кофе.",
+  "Вот и вся арифметика.",
+  "Неудачный день для понтов.",
+  "Улыбнитесь, вы проиграли.",
+  "Плохой сценарий, ребята.",
+  "Дубль не понадобится.",
+  "Режиссёр доволен.",
+  "Роль второго плана ваша.",
+  "Герой остаётся в кадре.",
+  "Финальные титры отменяются.",
+  "Снимите это с первого дубля.",
+  "Чёрт, даже куртка цела.",
+  "Мои поздравления. Вы проиграли.",
+  "Давайте без повторов.",
+  "А обещали сложности.",
+  "Ничего личного, парни.",
+  "Надо было остаться дома.",
+  "Это был ваш лучший номер?",
+  "Счастливого отдыха.",
+  "Куда спешим, красавцы?",
+  "Где моя медаль?",
+  "Здесь вам не кинотеатр.",
+  "Час пик закончился.",
+  "И снова тишина.",
+  "Время для перерыва.",
+  "День становится интереснее.",
+  "Хватит с меня этого цирка.",
+  "Пора менять декорации.",
+  "Рабочий день продолжается.",
+  "Куртку поправлю и идём.",
+  "Мелочь, а приятно.",
+  "Понты кончились быстро.",
+  "Ну вы и артисты.",
+  "Даже жалко своё время.",
+  "Было шумно. Стало тихо.",
+  "Прекрасная погода для победы.",
+  "Один раунд — одна победа.",
+  "Дорога свободна.",
+  "Опять без сюрпризов.",
+  "Тишина — лучшая музыка.",
+  "Порядок восстановлен.",
+  "Вот это сервис!",
+  "Ваш выход отменяется.",
+  "Очередь обслужена.",
+  "Чек не нужен.",
+  "Мелочью не сдаём.",
+  "Счёт закрыт.",
+  "Урок окончен.",
+  "Зачёт не сдан.",
+  "Хорошо, что без лекций.",
+  "Всем спасибо за участие.",
+  "Вот и всё, чёрт возьми!",
+  "Пора на следующий раунд."
+];
+const QUIP_DURATION=2.5;
+let waveQuip=null,quipDeck=[],quipLastWave=0;
+function resetWaveQuips(){waveQuip=null;quipLastWave=0;quipDeck=WAVE_QUIPS.slice();}
+function updateWaveQuip(dt){
+  if(waveQuip){waveQuip.remaining=Math.max(0,waveQuip.remaining-dt);if(waveQuip.remaining<=0)waveQuip=null;}
+  if(wave<1||quipLastWave===wave||arrival||foes.some(e=>e.hp>0))return;
+  if(!quipDeck.length)quipDeck=WAVE_QUIPS.slice();
+  const index=Math.floor(Math.random()*quipDeck.length);
+  waveQuip={wave,text:quipDeck.splice(index,1)[0],remaining:QUIP_DURATION};
+  quipLastWave=wave;
+}
+function drawWaveQuip(p){
+  if(!waveQuip||waveQuip.remaining<=0)return;
+  g.save();
+  g.font='bold 9px monospace';g.textAlign='center';g.fillStyle='#000000';
+  const rows=[];let row='';
+  for(const word of waveQuip.text.split(' ')){
+    const next=row?row+' '+word:word;
+    if(row&&g.measureText(next).width>170){rows.push(row);row=word;}else row=next;
+  }
+  if(row)rows.push(row);
+  const width=Math.max(...rows.map(s=>g.measureText(s).width),0);
+  const x=clamp(p.x-camera,4+width/2,W-4-width/2);
+  const z=p.jump>0?Math.sin(p.jump/.65*Math.PI)*24:0;
+  const y=Math.max(34,p.y-z-(p.name==='KLADOVKA'?KLADOVKA_BODY_PX:BONDAR_BODY_PX)-15-(rows.length-1)*10);
+  for(let i=0;i<rows.length;i++)g.fillText(rows[i],Math.round(x),Math.round(y+i*10));
+  g.restore();
+}
