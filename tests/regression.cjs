@@ -9,6 +9,9 @@ const context=vm.createContext({document:doc,window:{addEventListener(){}},Image
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const scripts=[...html.matchAll(/<script src="([^"?]+)(?:\?[^"]*)?"><\/script>/g)].map(m=>m[1]);
 if(scripts.length!==12)throw Error('script count');
+const version=html.match(/<title>[^<]*v(\d+\.\d+\.\d+)<\/title>/)?.[1];
+const scriptUrls=[...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>m[1]);
+if(!version||scriptUrls.length!==scripts.length||scriptUrls.some(url=>!url.endsWith('?v='+version)))throw Error('script cache version mismatch');
 for(const script of scripts)vm.runInContext(fs.readFileSync(path.join(root,script),'utf8'),context,{filename:script});
 const manifest=JSON.parse(fs.readFileSync(path.join(root,'assets/manifest.json'),'utf8'));
 for(const [p,sha] of Object.entries(manifest)){const b=fs.readFileSync(path.join(root,p));const hash=crypto.createHash('sha1').update('blob '+b.length+'\\0'.replace('\\0','\0')).update(b).digest('hex');if(hash!==sha)throw Error('asset checksum '+p);}
