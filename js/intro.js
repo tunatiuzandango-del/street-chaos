@@ -1,7 +1,7 @@
 // Original in-engine opening, inspired by the supplied room photograph.
 const INTRO_DURATION=13.4, INTRO_NAMES=['BONDAR','PASHA','KLADOVKA'];
 let intro=null,introRoom=null,introHall=null;
-function beginIntro(name){stage=1;stopIntroBeat();stopCombatBeat();intro={t:0,paused:false,name,knocks:0};ending=null;state='intro';keys.clear();document.querySelectorAll('[data-key]').forEach(b=>b.classList.remove('on'));beep(280,.09,'triangle');}
+function beginIntro(name){stage=1;stopIntroBeat();stopCombatBeat();stopFinaleMusic();intro={t:0,paused:false,name,knocks:0};ending=null;state='intro';keys.clear();document.querySelectorAll('[data-key]').forEach(b=>b.classList.remove('on'));beep(280,.09,'triangle');}
 function updateIntro(dt){
   if(!intro||intro.paused)return;
   if(intro.level===2){updateLvivIntro(dt);return;}
