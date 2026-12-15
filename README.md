@@ -10,7 +10,8 @@
 - `assets/loader.js` — загрузка оригинальных изображений
 - `js/audio.js` — звук
 - `js/characters.js` — герои и пропорции
-- `js/world.js` — город и фон
+- `js/world.js` — первый город и общий фон
+- `js/lviv.js` — второй город, оригинальные декорации и сцена прибытия
 - `js/animations.js` — анимации и комбо
 - `js/enemies.js` — противники
 - `js/vehicles.js` — машины
@@ -26,3 +27,9 @@
 Классические скрипты подключаются в указанном порядке, с общим состоянием.
 
 Параметр `v=03` в постоянной ссылке не фиксирует версию. При открытии страницы выполняется проверка свежести HTML; при необходимости выполняется однократное обновление с обходом кеша. Исходный адрес восстанавливается автоматически. Если сети нет, используется уже доступная версия. Новые версии доступны после публикации GitHub Pages.
+
+## Уровни
+1. Кривой Рог — исходная карта.
+2. Львов — открывается автоматически после финальной сцены первого уровня. По восемь волн на город, выбранный герой и общий счёт сохраняются.
+
+Архитектурные референсы (не копии фотографий): https://lia.lvivcenter.org/en/objects/railway-station/ ; https://spadshchyna.lviv.ua/en/objects/central-railway-station-building/ ; https://lviv.travel/en/news/sykhivskyi-rayon-administratyvna-mapa-lvova ; https://lia.lvivcenter.org/en/projects/pidzamche/spaces-places/ ; https://commons.wikimedia.org/wiki/Category:Horodotska_Street,_Lviv .
