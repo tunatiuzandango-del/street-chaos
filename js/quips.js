@@ -229,3 +229,32 @@ function drawCivilianQuip(){
   }
   g.restore();
 }
+
+// Mid-fight dialogue for the fictional final boss, once per encounter.
+const BOSS_QUIP='25 тисяч євро за відстрочку';
+function triggerBossQuip(e){
+  if(!e.boss||e.hp<=0||e.hp>e.max*.5||e.midFightSpoken)return;
+  e.midFightSpoken=true;e.midFightRemaining=QUIP_DURATION;
+}
+function updateBossQuip(dt){
+  for(const e of foes)if(e.midFightRemaining>0)e.midFightRemaining=e.hp>0?Math.max(0,e.midFightRemaining-dt):0;
+}
+function drawBossQuip(){
+  const e=foes.find(e=>e.boss&&e.hp>0&&e.midFightRemaining>0);
+  if(!e)return;
+  const center=e.x-camera;
+  g.save();g.font=`${QUIP_FONT_SIZE}px Arial, sans-serif`;g.textAlign='center';g.fillStyle='#000000';
+  const rows=[];let row='';
+  for(const word of BOSS_QUIP.split(' ')){
+    const next=row?row+' '+word:word;
+    if(row&&g.measureText(next).width>170){rows.push(row);row=word;}else row=next;
+  }
+  if(row)rows.push(row);
+  const width=Math.max(...rows.map(s=>g.measureText(s).width),0);
+  if(center+width/2>=0&&center-width/2<=W){
+    const x=clamp(center,4+width/2,W-4-width/2);
+    const y=Math.max(34,e.y-BOSS_BODY_HEIGHT-15-(rows.length-1)*(QUIP_FONT_SIZE+1));
+    for(let i=0;i<rows.length;i++)g.fillText(rows[i],Math.round(x),Math.round(y+i*(QUIP_FONT_SIZE+1)));
+  }
+  g.restore();
+}
