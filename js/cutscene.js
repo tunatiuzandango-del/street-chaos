@@ -10,6 +10,14 @@ function beginEnding(){
   document.querySelectorAll('[data-key]').forEach(b=>b.classList.remove('on'));
   state='ending';stopCombatBeat();beep(440,.18,'triangle');
 }
+// Play the real epilogue on demand without completing a level or awarding a win.
+function beginFinalePreview(){
+  const back=ending?.preview?ending.back:{state:state==='play'?'pause':state,ending};
+  stopIntroBeat();stopCombatBeat();stopFinaleMusic();keys.clear();
+  document.querySelectorAll('[data-key]').forEach(b=>b.classList.remove('on'));
+  ending={type:'finale3',t:0,paused:false,preview:true,back};
+  state='ending';if(sound)beep(440,.04,'triangle');
+}
 function endingPose(i,t){
   const start=.55+i*.63, walk=2.8, board=.88;
   const q=t-start, x0=28-i*39;
@@ -21,7 +29,7 @@ function endingPose(i,t){
 }
 function updateEnding(dt){
   if(!ending||ending.paused)return;
-  if(ending.type==='finale3'){ending.t=Math.min(FINALE3_DURATION,ending.t+dt);updateFinaleMusic(ending.t);if(ending.t>=FINALE3_DURATION){stopFinaleMusic();state='win';keys.clear();}return;}
+  if(ending.type==='finale3'){ending.t=Math.min(FINALE3_DURATION,ending.t+dt);updateFinaleMusic(ending.t);if(ending.t>=FINALE3_DURATION){stopFinaleMusic();keys.clear();if(ending.preview){const back=ending.back;ending=back.ending;state=back.state;}else state='win';}return;}
   ending.t=Math.min(ENDING_DURATION,ending.t+dt);
   if(stage===2){
     ending.forestEntered=endingNames.filter((_,i)=>forestEndingPose(i,ending.t).entered).length;
