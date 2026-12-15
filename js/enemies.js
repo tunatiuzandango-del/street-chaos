@@ -17,17 +17,22 @@ function createArrivalEnemy(i,x,y){
 
 // Two separate fictional encounters after waves 1 and 5.
 const CIVILIAN_HP=57, CIVILIAN_DAMAGE=6/2;
-const CIVILIAN_ENCOUNTER_WAVES=[1,5], CIVILIAN_ENTRY_DELAY=.5;
+const CIVILIAN_ENCOUNTER_WAVES=[1,5], LVIV_CIVILIAN_ENCOUNTER_WAVES=[1,4,7], CIVILIAN_ENTRY_DELAY=.5;
+function civilianEncounterWaves(){return stage===2?LVIV_CIVILIAN_ENCOUNTER_WAVES:CIVILIAN_ENCOUNTER_WAVES;}
+function civilianEncounterSize(){return stage===2?2:1;}
 const civilianEncounterSpawned=new Set();
 let civilianEncounterDelay=0;
 function resetCivilianEncounter(){civilianEncounterSpawned.clear();civilianEncounterDelay=0;}
-function civilianEncounterPending(){return CIVILIAN_ENCOUNTER_WAVES.includes(wave)&&!civilianEncounterSpawned.has(wave);}
+function civilianEncounterPending(){return civilianEncounterWaves().includes(wave)&&!civilianEncounterSpawned.has(wave);}
 function spawnCivilianEncounter(){
   if(!civilianEncounterPending()||arrival||foes.some(e=>e.hp>0))return false;
   civilianEncounterSpawned.add(wave);civilianEncounterDelay=0;
   const hp=CIVILIAN_HP;
-  const person={civilian:true,x:clamp(hero.x+135,0,WORLD_WIDTH-22),y:STREET_TOP_Y,hp,max:hp,dir:-1,cd:.65,hit:0,atk:0,boss:false,heavy:false,police:false,femalePolice:false,blackClothes:false,masked:false,variant:0,dead:0,walk:0,arriving:false};
-  foes.push(person);beginCivilianQuip(person);return true;
+  for(let i=0;i<civilianEncounterSize();i++){
+    const person={civilian:true,x:clamp(hero.x+135+i*28,0,WORLD_WIDTH-22),y:STREET_TOP_Y+i*24,hp,max:hp,dir:-1,cd:.65,hit:0,atk:0,boss:false,heavy:false,police:false,femalePolice:false,blackClothes:false,masked:false,variant:0,dead:0,walk:i*.55,arriving:false};
+    foes.push(person);beginCivilianQuip(person);
+  }
+  return true;
 }
 function updateCivilianEncounter(dt){
   if(!civilianEncounterPending()||arrival||foes.some(e=>e.hp>0))return;
