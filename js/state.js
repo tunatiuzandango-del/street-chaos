@@ -1,3 +1,3 @@
 const c=document.getElementById('screen'),g=c.getContext('2d');g.imageSmoothingEnabled=false;
-const keys=new Set(),touchCounts=new Map();let state='menu', hero, foes=[], particles=[], drops=[], wave=0, camera=0, score=0, clock=0, last=0, sound=true, audio, shake=0, nextWave=0, gate=0;
+const keys=new Set(),touchCounts=new Map();let stage=1,state='menu', hero, foes=[], particles=[], drops=[], wave=0, camera=0, score=0, clock=0, last=0, sound=true, audio, shake=0, nextWave=0, gate=0;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));const rect=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),w,h)};function text(s,x,y,col='#fff0ca',size=8,align='left'){g.font=`bold ${size}px monospace`;g.textAlign=align;g.fillStyle='#15121e';g.fillText(s,x+1,y+1);g.fillStyle=col;g.fillText(s,x,y)}
