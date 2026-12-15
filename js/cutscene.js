@@ -5,6 +5,7 @@ const endingNames=['BONDAR','PASHA','KLADOVKA'];
 const endingEase=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 function beginEnding(){
   if(state!=='play'||wave!==WAVE_COUNT||arrival||foes.length)return;
+  if(stage===3){state='win';keys.clear();stopCombatBeat();beep(540,.3);return;}
   ending={t:0,paused:false,departed:false,boarded:0,forestEntered:0};
   keys.clear();hero.atk=0;hero.jump=0;hero.hit=0;hero.queuedAttack=false;shake=0;
   document.querySelectorAll('[data-key]').forEach(b=>b.classList.remove('on'));
@@ -24,7 +25,7 @@ function updateEnding(dt){
   ending.t=Math.min(ENDING_DURATION,ending.t+dt);
   if(stage===2){
     ending.forestEntered=endingNames.filter((_,i)=>forestEndingPose(i,ending.t).entered).length;
-    if(ending.t>=ENDING_DURATION){state='win';keys.clear();beep(540,.3);}
+    if(ending.t>=ENDING_DURATION){start(hero.name,3,score);}
     return;
   }
   ending.boarded=endingNames.filter((_,i)=>endingPose(i,ending.t).boarded).length;
