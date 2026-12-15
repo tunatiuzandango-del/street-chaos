@@ -8,7 +8,7 @@ function beginEnding(){
   ending={t:0,paused:false,departed:false,boarded:0};
   keys.clear();hero.atk=0;hero.jump=0;hero.hit=0;hero.queuedAttack=false;shake=0;
   document.querySelectorAll('[data-key]').forEach(b=>b.classList.remove('on'));
-  state='ending';beep(440,.18,'triangle');
+  state='ending';stopCombatBeat();beep(440,.18,'triangle');
 }
 function endingPose(i,t){
   const start=.55+i*.63, walk=2.8, board=.88;
