@@ -84,7 +84,7 @@ const CITY_DISTRICTS=[
   ]
 ];
 const districtOffset=id=>{const d=CITY_DISTRICTS.find(d=>d[0]===id);return d[2]-d[4]};
-function cityDistrict(x){const districts=stage===2?LVIV_DISTRICTS:CITY_DISTRICTS;return (districts.find(d=>x<d[3])||districts[districts.length-1])[1]}
+function cityDistrict(x){const districts=stage===3?FOREST_DISTRICTS:stage===2?LVIV_DISTRICTS:CITY_DISTRICTS;return (districts.find(d=>x<d[3])||districts[districts.length-1])[1]}
 // Translate old world positions with their original district, not with the new index.
 const LEGACY_DISTRICTS=[[0,245,'housing'],[245,465,'market'],[465,720,'bus'],[720,1050,'quarter95'],[1050,1390,'industrial'],[1390,1750,'outskirts'],[1750,2160,'avenue'],[2160,2510,'theatre'],[2510,2940,'park'],[2940,3500,'clock']];
 function remapOldX(x){const d=LEGACY_DISTRICTS.find(d=>x>=d[0]&&x<d[1]);return d?x+districtOffset(d[2]):x;}
@@ -546,6 +546,7 @@ function drawSkyDrone(){
   g.restore();
 }
 function background(){
+  if(stage===3){drawForestBackground();return;}
   const l=stageCity(),cam=Math.round(camera);
   g.drawImage(l.sky,0,0);
   g.drawImage(l.far,-Math.round(cam*.55),0);
