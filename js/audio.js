@@ -96,10 +96,10 @@ function updateFinaleMusic(t){
  try{
   if(!audio||audio.state!=='running')return;
   if(!finaleBus){finaleBus=audio.createGain();finaleBus.gain.value=.38;finaleBus.connect(audio.destination);finaleNote=-1;}
-  finaleBus.gain.value=.38*(t>36?clamp((38-t)/2,0,1):1);
+  finaleBus.gain.value=.38*(t>FINALE3_DURATION-2?clamp((FINALE3_DURATION-t)/2,0,1):1);
   const step=Math.floor(t/(FINALE_BEAT/2)+1e-7);if(step===finaleNote)return;finaleNote=step;
   const s=step%8,bar=Math.floor(step/8),now=audio.currentTime+.008;
-  const dark=t>=12&&t<17,rock=t>=31;
+  const dark=t>=12&&t<17,rock=t>=36;
   const chords=dark?[[50,53,57],[46,50,53],[48,51,55],[45,48,52]]:[[50,54,57],[47,50,54],[43,47,50],[45,49,52]];
   const chord=chords[bar%4],root=chord[0];
   if(s%2===0)finaleTone(now,.49,root-12,.15,'triangle',finaleBus,.018);
