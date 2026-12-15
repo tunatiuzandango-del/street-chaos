@@ -1,9 +1,10 @@
 // Original in-engine opening, inspired by the supplied room photograph.
 const INTRO_DURATION=13.4, INTRO_NAMES=['BONDAR','PASHA','KLADOVKA'];
 let intro=null,introRoom=null,introHall=null;
-function beginIntro(name){stopIntroBeat();stopCombatBeat();intro={t:0,paused:false,name,knocks:0};ending=null;state='intro';keys.clear();document.querySelectorAll('[data-key]').forEach(b=>b.classList.remove('on'));beep(280,.09,'triangle');}
+function beginIntro(name){stage=1;stopIntroBeat();stopCombatBeat();intro={t:0,paused:false,name,knocks:0};ending=null;state='intro';keys.clear();document.querySelectorAll('[data-key]').forEach(b=>b.classList.remove('on'));beep(280,.09,'triangle');}
 function updateIntro(dt){
   if(!intro||intro.paused)return;
+  if(intro.level===2){updateLvivIntro(dt);return;}
   intro.t=Math.min(INTRO_DURATION,intro.t+dt);
   updateIntroBeat(intro.t);
   const knocks=[5.2,5.65,6.1,7.0,7.38,7.76];
@@ -121,6 +122,7 @@ function drawIntroHall(t){
   g.restore();
 }
 function drawIntro(){
+  if(intro.level===2){drawLvivIntro();return;}
   const t=intro.t,after=t>=8.25;
   if(t<4.8||after)drawIntroRoom(t,after);else drawIntroHall(t);
   rect(0,0,W,15,'#1b2028');rect(0,174,W,6,'#1b2028');
