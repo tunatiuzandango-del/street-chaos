@@ -77,3 +77,37 @@ function updateCombatBeat(t){
     if([0,5,10,14].includes(s)){const hz=root*4*[1,1.1892,1.4983,1.3348][[0,5,10,14].indexOf(s)];introBeatTone(now,.15,hz,hz*.997,.075,'triangle',bus);introBeatTone(now,.11,hz*2,hz*1.99,.022,'triangle',bus);}
   }catch{stopCombatBeat();}
 }
+
+/* Original orchestral-style synthesized epilogue, no external recordings.
+   Major-key horn/strings motif, minor-coloured memory scene, bright reprise. */
+const FINALE_BEAT=60/100;
+let finaleBus=null,finaleNote=-1;
+function stopFinaleMusic(){
+ if(finaleBus){try{finaleBus.gain.cancelScheduledValues(audio.currentTime);finaleBus.gain.setValueAtTime(0,audio.currentTime);finaleBus.disconnect();}catch{}}
+ finaleBus=null;finaleNote=-1;
+}
+function finaleTone(t,d,midi,amp,type,bus,attack=.045){
+ const o=audio.createOscillator(),v=audio.createGain();o.type=type;o.frequency.value=440*2**((midi-69)/12);
+ v.gain.setValueAtTime(.0001,t);v.gain.linearRampToValueAtTime(amp,t+attack);v.gain.setValueAtTime(amp*.72,t+d*.65);v.gain.exponentialRampToValueAtTime(.0001,t+d);
+ o.connect(v);v.connect(bus);o.start(t);o.stop(t+d+.015);
+}
+function updateFinaleMusic(t){
+ if(!sound||state!=='ending'||ending?.type!=='finale3'||ending.paused||t>=FINALE3_DURATION){stopFinaleMusic();return;}
+ try{
+  if(!audio||audio.state!=='running')return;
+  if(!finaleBus){finaleBus=audio.createGain();finaleBus.gain.value=.38;finaleBus.connect(audio.destination);finaleNote=-1;}
+  finaleBus.gain.value=.38*(t>36?clamp((38-t)/2,0,1):1);
+  const step=Math.floor(t/(FINALE_BEAT/2)+1e-7);if(step===finaleNote)return;finaleNote=step;
+  const s=step%8,bar=Math.floor(step/8),now=audio.currentTime+.008;
+  const dark=t>=12&&t<17,rock=t>=31;
+  const chords=dark?[[50,53,57],[46,50,53],[48,51,55],[45,48,52]]:[[50,54,57],[47,50,54],[43,47,50],[45,49,52]];
+  const chord=chords[bar%4],root=chord[0];
+  if(s%2===0)finaleTone(now,.49,root-12,.15,'triangle',finaleBus,.018);
+  if(s===0||s===4)for(const n of chord){finaleTone(now,1.12,n,.045,'triangle',finaleBus,.09);finaleTone(now,1.10,n+12,.017,'sine',finaleBus,.12);}
+  const melody=dark?[69,65,62,60,65,62,60,57]:[69,71,74,78,76,74,71,69];
+  if([0,2,3,4,6].includes(s)){const n=melody[(s+bar*2)%8];finaleTone(now,s===0?.56:.25,n,.09,rock?'sawtooth':'triangle',finaleBus,.025);finaleTone(now,.23,n-12,.035,'triangle',finaleBus,.02);}
+  if(s===0||s===4)introBeatTone(now,.18,rock?125:95,35,.27,'sine',finaleBus);
+  if(s===2||s===6)introBeatPerc(now,.12,.12,rock?2100:950,'bandpass',finaleBus);
+  if(rock&&s%2===0)introBeatPerc(now,.045,.055,6900,'highpass',finaleBus);
+ }catch{stopFinaleMusic();}
+}
