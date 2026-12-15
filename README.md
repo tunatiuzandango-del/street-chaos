@@ -31,8 +31,8 @@
 
 ## Уровни
 1. Кривой Рог — исходная карта.
-2. Львов — открывается автоматически после финальной сцены первого уровня. По восемь волн на город, выбранный герой и общий счёт сохраняются.
+2. Львов — открывается автоматически после финальной сцены первого уровня. По семь волн на город, выбранный герой и общий счёт сохраняются.
 
 Архитектурные референсы (не копии фотографий): https://lia.lvivcenter.org/en/objects/railway-station/ ; https://spadshchyna.lviv.ua/en/objects/central-railway-station-building/ ; https://lviv.travel/en/news/sykhivskyi-rayon-administratyvna-mapa-lvova ; https://lia.lvivcenter.org/en/projects/pidzamche/spaces-places/ ; https://commons.wikimedia.org/wiki/Category:Horodotska_Street,_Lviv .
 
-3. Лес — восемь волн военных, без транспорта, переход после финала Львова; завершение игры в горах.
+3. Лес — семь волн военных, без транспорта, переход после финала Львова; завершение игры в горах.
