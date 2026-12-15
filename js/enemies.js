@@ -17,7 +17,8 @@ function createArrivalEnemy(i,x,y){
 
 // Two separate fictional encounters after waves 1 and 5.
 const CIVILIAN_HP=57, CIVILIAN_DAMAGE=6/2;
-const CIVILIAN_ENCOUNTER_WAVES=[1,5], LVIV_CIVILIAN_ENCOUNTER_WAVES=[1,4,7], CIVILIAN_ENTRY_DELAY=.5;
+const CIVILIAN_ENCOUNTER_WAVES=[1,5], LVIV_CIVILIAN_ENCOUNTER_WAVES=[1,4,7], CIVILIAN_ENTRY_DELAY=.5, LVIV_CIVILIAN_ENTRY_DELAY=1.5;
+function civilianEntryDelay(){return stage===2?LVIV_CIVILIAN_ENTRY_DELAY:CIVILIAN_ENTRY_DELAY;}
 function civilianEncounterWaves(){return stage===2?LVIV_CIVILIAN_ENCOUNTER_WAVES:CIVILIAN_ENCOUNTER_WAVES;}
 function civilianEncounterSize(){return stage===2?2:1;}
 const civilianEncounterSpawned=new Set();
@@ -37,7 +38,7 @@ function spawnCivilianEncounter(){
 function updateCivilianEncounter(dt){
   if(!civilianEncounterPending()||arrival||foes.some(e=>e.hp>0))return;
   civilianEncounterDelay+=dt;
-  if(civilianEncounterDelay>=CIVILIAN_ENTRY_DELAY)spawnCivilianEncounter();
+  if(civilianEncounterDelay>=civilianEntryDelay())spawnCivilianEncounter();
 }
 function updateEnemies(dt,p){for(const e of foes){if(e.hp<=0){e.dead-=dt;continue}if(e.arriving)continue;e.cd-=dt;e.hit-=dt;e.atk-=dt;if(e.hit>0)continue;let ex=p.x-e.x,ey=p.y-e.y;e.dir=ex>=0?1:-1;if(Math.abs(ex)>23||Math.abs(ey)>11){let speed=e.boss?24:36;e.x+=Math.sign(ex)*Math.min(Math.abs(ex),speed*dt);e.y=streetY(e.y+Math.sign(ey)*Math.min(Math.abs(ey),speed*.7*dt));e.walk+=dt*9}else if(e.cd<=0){e.atk=.23;e.cd=e.boss?.9:1.35;if(p.inv<=0&&p.jump<=0){p.hp=Math.max(0,p.hp-(e.civilian?CIVILIAN_DAMAGE:e.boss?13:6));p.hit=.19;p.inv=.85;burst(p.x,p.y-25,'#f66c64');beep(55,.12);if(!p.hp)state='lose'}}}for(let i=0;i<foes.length;i++)for(let j=i+1;j<foes.length;j++){let a=foes[i],b=foes[j];if(a.hp<=0||b.hp<=0||a.arriving||b.arriving)continue;let dx=b.x-a.x,dy=b.y-a.y;if(Math.abs(dx)<15&&Math.abs(dy)<10){let d=(10-Math.abs(dy))*.15,sign=dy>=0?1:-1;a.y=streetY(a.y-d*sign);b.y=streetY(b.y+d*sign)}}foes=foes.filter(e=>e.hp>0||e.dead>0);}
 function enemySheetName(e){return e.civilian?'CIVILIAN':e.boss?'BOSS':e.blackClothes?'BLACK_CLOTHES':e.police?(e.femalePolice?'POLICE_FEMALE':'POLICE'):e.heavy?'ELITE':e.variant===2?'COMMANDO':'SOLDIER'}
